@@ -87,6 +87,52 @@ export function getChingoOpening(
     return openings[scenario];
   }
 
+  if (languageCode === 'sv') {
+    const svOpenings: Record<CallScenario, ChingoGeneratedReply> = {
+      casual: {
+        text: `Tjena, hej! Det är ${nickname}. Hur är läget? Vad gör du i dag?${vibeTag}`,
+        translation: `Hey, hi! It's ${nickname}. How's it going? What are you up to today?`,
+        suggestedReplies: [
+          `Hej ${nickname}! Allt är bra, tack!`,
+          'Jag tar en fika med vänner i dag.',
+          'Jag övar svenska med dig nu.',
+        ],
+        detectedTopic: 'greeting',
+      },
+      cafe: {
+        text: `Hej! Det är ${nickname}, vi sitter på mitt favoritkafé på Södermalm. Vad ska du beställa?${vibeTag}`,
+        translation: `Hi! It's ${nickname}, we're at my favorite café in Södermalm. What are you ordering?`,
+        suggestedReplies: [
+          'Kan jag få en kaffe och en kanelbulle, tack?',
+          'Vad rekommenderar du här?',
+          'Ett glas vatten, tack.',
+        ],
+        detectedTopic: 'cafe',
+      },
+      travel: {
+        text: `Hej! Det är ${nickname}. Jag kom precis ut från tunnelbanan vid T-Centralen. Vart ska vi gå först?${vibeTag}`,
+        translation: `Hi! It's ${nickname}. I just walked out of the metro at T-Centralen. Where should we go first?`,
+        suggestedReplies: [
+          'Var ligger Gamla Stan?',
+          'Vi åker spårvagn till centrum.',
+          'Jag behöver köpa en biljett.',
+        ],
+        detectedTopic: 'travel',
+      },
+      free: {
+        text: `Hej! Jag heter ${nickname}, är tjugo år och pluggar i Stockholm. Var kommer du ifrån?${vibeTag}`,
+        translation: `Hi! My name is ${nickname}, I'm twenty and studying in Stockholm. Where are you from?`,
+        suggestedReplies: [
+          'Jag kommer från Polen.',
+          'Jag heter Alex och gillar att resa.',
+          'Vad pluggar du på universitetet?',
+        ],
+        detectedTopic: 'intro',
+      },
+    };
+    return svOpenings[scenario];
+  }
+
   const esOpenings: Record<CallScenario, ChingoGeneratedReply> = {
     casual: {
       text: `¡Ey, qué pasa! Soy ${nickname}. ¿Qué tal tu día? ¿Tienes algún plan guay hoy?${vibeTag}`,
@@ -133,6 +179,22 @@ export function getChingoOpening(
 }
 
 function detectCorrection(languageCode: string, lower: string): string | undefined {
+  if (languageCode === 'sv') {
+    if (/\b(kan|vill|ska|måste) att\b/.test(lower)) {
+      return 'Tip: Omit "att" after modal verbs (kan, vill, ska, måste): e.g. "Jag vill lära mig".';
+    }
+    if (/\bjag är en (ingenjör|lärare|läkare|student)\b/.test(lower)) {
+      return 'Tip: Omit "en/ett" before professions after "är": say "Jag är ingenjör".';
+    }
+    if (lower.includes('jag inte förstår') || lower.includes('jag inte vet')) {
+      return 'Tip: Put "inte" right AFTER the verb in main clauses: "Jag förstår inte."';
+    }
+    if (lower.includes('en äpple') || lower.includes('min hus')) {
+      return 'Tip: "Äpple" and "hus" are ett-words: say "ett äpple" and "mitt hus".';
+    }
+    return undefined;
+  }
+
   if (languageCode === 'pl') {
     if (lower.includes('poproszę kawa') || lower.includes('poprosze kawa')) {
       return 'Tip: After "Poproszę", use the Accusative case (-ę): "Poproszę kawę".';
@@ -398,6 +460,110 @@ function generateSpanishReply(input: ChingoGenerationInput): ChingoGeneratedRepl
   return fallbacks[input.turnCount % fallbacks.length];
 }
 
+function generateSwedishReply(input: ChingoGenerationInput): ChingoGeneratedReply {
+  const lower = input.transcript.toLowerCase();
+  const correction = detectCorrection('sv', lower);
+  const interruptPrefix = input.interruptedPrevious
+    ? 'Oj, förlåt, kör på! '
+    : '';
+  const interruptTranslation = input.interruptedPrevious
+    ? 'Oh, sorry, go ahead! '
+    : '';
+
+  if (/(kaffe|fika|kanelbulle|bulle|vatten|notan|köttbullar|mat|äta)/.test(lower)) {
+    return {
+      text: `${interruptPrefix}Låter jättegott! Jag tar alltid en svart kaffe och en kanelbulle. Gillar du sött eller salt på morgonen?`,
+      translation: `${interruptTranslation}Sounds super delicious! I always get a black coffee and a cinnamon bun. Do you like sweet or savory in the morning?`,
+      correction,
+      suggestedReplies: [
+        'Jag gillar en kanelbulle till kaffet.',
+        'Kan vi få notan och betala med kort?',
+        'Köttbullar med potatis är mitt val!',
+      ],
+      detectedTopic: 'cafe',
+    };
+  }
+
+  if (/(tunnelbana|spårvagn|biljett|station|var ligger|höger|vänster|hotell|museum)/.test(lower)) {
+    return {
+      text: `${interruptPrefix}Inga problem, jag hittar här! Gå rakt fram och sväng till höger vid torget. Ska vi gå eller ta tunnelbanan?`,
+      translation: `${interruptTranslation}No problem, I know my way around here! Go straight ahead and turn right at the square. Should we walk or take the metro?`,
+      correction,
+      suggestedReplies: [
+        'Vi går till fots, solen skiner!',
+        'Jag måste köpa en biljett först.',
+        'Tack, vad snällt av dig!',
+      ],
+      detectedTopic: 'travel',
+    };
+  }
+
+  if (/(långsam|förstår inte|upprepa|igen)/.test(lower)) {
+    return {
+      text: `${interruptPrefix}Självklart, jag pratar lite långsammare! Berätta, vad gillar du att göra på fritiden?`,
+      translation: `${interruptTranslation}Of course, I'll speak a bit slower! Tell me, what do you like doing in your free time?`,
+      correction,
+      suggestedReplies: [
+        'Jag gillar att lyssna på musik och resa.',
+        'Ibland går jag på bio på helgen.',
+        'Jag lär mig svenska varje dag.',
+      ],
+      detectedTopic: 'clarification',
+    };
+  }
+
+  if (/(hej|tjena|läget|bra|kul|fint)/.test(lower) && input.turnCount <= 2) {
+    return {
+      text: `${interruptPrefix}Vad kul att höra! Vädret är faktiskt lagom fint i dag. Har du några planer i helgen?`,
+      translation: `${interruptTranslation}So good to hear! The weather is actually quite nice today. Got any plans this weekend?`,
+      correction,
+      suggestedReplies: [
+        'På lördag ska jag träffa vänner.',
+        'Jag vill besöka ett museum.',
+        'Jag är ledig, kanske en fika!',
+      ],
+      detectedTopic: 'smalltalk',
+    };
+  }
+
+  if (/(hej då|vi hörs|vi ses|tack|måste gå)/.test(lower) && input.turnCount >= 3) {
+    return {
+      text: `${interruptPrefix}Absolut! Du gör stora framsteg i svenska. Vi hörs snart, hej då!`,
+      translation: `${interruptTranslation}Absolutely! You're making big progress in Swedish. Talk soon, bye!`,
+      correction,
+      suggestedReplies: ['Hej då, vi hörs!', 'Tack så mycket!'],
+      detectedTopic: 'farewell',
+    };
+  }
+
+  const fallbacks: ChingoGeneratedReply[] = [
+    {
+      text: `${interruptPrefix}Spännande! Vad gjorde du i går efter jobbet eller skolan?`,
+      translation: `${interruptTranslation}Exciting! What did you do yesterday after work or school?`,
+      correction,
+      suggestedReplies: [
+        'I går var jag på ett mysigt kafé.',
+        'Jag lagade mat hemma med vänner.',
+        'I går gick jag en lång promenad.',
+      ],
+      detectedTopic: 'past_story',
+    },
+    {
+      text: `${interruptPrefix}Precis! Och om du fick åka vart som helst i Sverige i morgon, vart skulle du åka?`,
+      translation: `${interruptTranslation}Exactly! And if you could go anywhere in Sweden tomorrow, where would you go?`,
+      correction,
+      suggestedReplies: [
+        'Jag vill åka till Stockholm eller Göteborg.',
+        'Jag tycker om skogen och allemansrätten!',
+        'Kanske till Uppsala nästa vecka.',
+      ],
+      detectedTopic: 'travel_dream',
+    },
+  ];
+
+  return fallbacks[input.turnCount % fallbacks.length];
+}
+
 export async function generateChingoReply(
   input: ChingoGenerationInput
 ): Promise<ChingoGeneratedReply> {
@@ -405,7 +571,14 @@ export async function generateChingoReply(
   const apiKey = process.env.GEMINI_API_KEY;
   if (apiKey) {
     try {
-      const langName = input.languageCode === 'pl' ? 'Polish' : 'Spanish';
+      const langName =
+        input.languageCode === 'pl'
+          ? 'Polish'
+          : input.languageCode === 'sv'
+            ? 'Swedish'
+            : input.languageCode === 'de'
+              ? 'German'
+              : 'Spanish';
       const systemPrompt = `You are Chingo, a friendly, witty 20-year-old male university student and language partner speaking ${langName} at CEFR ${input.cefrLevel} (scenario: ${input.scenario}). Keep replies short (1-2 natural spoken sentences like a real phone call). ${
         input.interruptedPrevious
           ? 'The user just interrupted you mid-sentence—acknowledge briefly and naturally, then respond to what they said.'
@@ -466,7 +639,7 @@ export async function generateChingoReply(
     }
   }
 
-  return input.languageCode === 'pl'
-    ? generatePolishReply(input)
-    : generateSpanishReply(input);
+  if (input.languageCode === 'pl') return generatePolishReply(input);
+  if (input.languageCode === 'sv') return generateSwedishReply(input);
+  return generateSpanishReply(input);
 }

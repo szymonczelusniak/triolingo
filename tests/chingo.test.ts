@@ -63,5 +63,20 @@ describe('Chingo 20yo Conversational Partner Engine', () => {
       history: [],
     });
     expect(esReply.correction).toContain('estar');
+
+    const svOpening = getChingoOpening('sv', 'cafe');
+    expect(svOpening.text).toContain('Södermalm');
+
+    const svReply = await generateChingoReply({
+      languageCode: 'sv',
+      scenario: 'casual',
+      cefrLevel: 'A1',
+      transcript: 'Jag vill att lära mig kaffe och fika',
+      interruptedPrevious: true,
+      turnCount: 1,
+      history: [],
+    });
+    expect(svReply.text).toContain('förlåt');
+    expect(svReply.correction).toContain('att');
   });
 });

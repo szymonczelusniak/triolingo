@@ -6,6 +6,7 @@ import { PrismaClient } from '@prisma/client';
 import type { DataBucket } from '../packages/shared/src/types.js';
 import { spanishCourse } from './seed-data/spanish.js';
 import { polishCourse } from './seed-data/polish.js';
+import { swedishCourse } from './seed-data/swedish.js';
 import type { SeedCourse } from './seed-data/types.js';
 
 const __filename = fileURLToPath(import.meta.url);
@@ -451,6 +452,7 @@ export async function seedBucket(bucket: DataBucket) {
     console.log(`Seeding [${bucket.toUpperCase()}] bucket at ${dbPath}...`);
     await seedCourse(prisma, spanishCourse);
     await seedCourse(prisma, polishCourse);
+    await seedCourse(prisma, swedishCourse);
 
     if (bucket === 'dev') {
       await seedDevUsers(prisma);

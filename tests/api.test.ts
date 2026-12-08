@@ -402,4 +402,34 @@ describe('Triolingo Curriculum & Learning API (Authenticated Dev Bucket)', () =>
     const { courses } = await coursesRes.json();
     expect(courses.some((c: { id: string }) => c.id === 'course-de')).toBe(true);
   });
+
+  it('includes Swedish A1 course with 5 units, 10 lessons each (50 lessons), and 150 vocab items', async () => {
+    const libRes = await fetch(`${baseUrl}/api/library`, {
+      headers: authHeaders(),
+    });
+    expect(libRes.status).toBe(200);
+    const { library } = await libRes.json();
+    const swedish = library.find((c: { id: string }) => c.id === 'course-sv');
+    expect(swedish).toBeDefined();
+    expect(swedish.name).toBe('Swedish');
+    expect(swedish.speechLocale).toBe('sv-SE');
+    expect(swedish.totalUnits).toBe(5);
+    expect(swedish.totalLessons).toBe(50);
+    expect(swedish.totalVocabulary).toBe(150);
+    expect(swedish.totalExercises).toBe(200);
+
+    for (const unit of swedish.units) {
+      expect(unit.cefrLevel).toBe('A1');
+      expect(unit.lessons.length).toBe(10);
+    }
+
+    // Verify Unit 5 Lesson 10 capstone is directly playable via /api/lessons/:id
+    const lessonRes = await fetch(`${baseUrl}/api/lessons/sv-u5-l10`, {
+      headers: authHeaders(),
+    });
+    expect(lessonRes.status).toBe(200);
+    const { lesson } = await lessonRes.json();
+    expect(lesson.languageCode).toBe('sv');
+    expect(lesson.exercises.length).toBe(4);
+  });
 });

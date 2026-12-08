@@ -65,7 +65,7 @@ Triolingo includes a dedicated **Call Chingo** tab (`ChingoCallStudio`) designed
    ```bash
    npm install
    ```
-2. Push Prisma schema and seed both independent buckets:
+2. Push Prisma schema and seed both independent buckets (Spanish, Polish & 5-unit/50-lesson Swedish A1):
    ```bash
    npm run db:push && npm run db:seed
    ```

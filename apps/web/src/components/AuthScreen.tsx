@@ -446,6 +446,7 @@ export const AuthScreen: React.FC<AuthScreenProps> = ({ onAuthenticated }) => {
                   >
                     <option value="course-es">🇪🇸 Spanish</option>
                     <option value="course-pl">🇵🇱 Polish</option>
+                    <option value="course-sv">🇸🇪 Swedish</option>
                   </select>
                 </div>
                 <div>
