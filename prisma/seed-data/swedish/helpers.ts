@@ -1,4 +1,9 @@
-import type { DialogueLineDTO, MatchingPair } from '../../../packages/shared/src/types.js';
+import type {
+  DialogueLineDTO,
+  MatchingPair,
+  TeachingPageDTO,
+  TeachingTable,
+} from '../../../packages/shared/src/types.js';
 import type { SeedExercise, SeedLesson } from '../types.js';
 
 export interface CompactVocab {
@@ -14,7 +19,19 @@ export interface CompactGrammar {
   title: string;
   summary: string;
   explanation: string;
-  examples: Array<{ target: string; translation: string; highlight?: string }>;
+  examples: Array<{ target: string; translation: string; note?: string; highlight?: string }>;
+}
+
+export interface CompactLessonGuide {
+  title?: string;
+  paragraphs: string[];
+  contrastPair?: {
+    title: string;
+    left: { sentence: string; explanation: string };
+    right: { sentence: string; explanation: string };
+  };
+  table: TeachingTable;
+  tip: string;
 }
 
 export interface CompactLessonSpec {
@@ -24,6 +41,7 @@ export interface CompactLessonSpec {
   theme: string;
   estimatedMinutes: number;
   xpReward: number;
+  lessonGuide?: CompactLessonGuide;
   grammar: CompactGrammar;
   vocab: [CompactVocab, CompactVocab, CompactVocab];
   mc: {
@@ -84,6 +102,53 @@ export function buildSwedishLesson(unitNum: number, spec: CompactLessonSpec): Se
   const lessonId = `sv-u${unitNum}-l${spec.order}`;
   const gnId = `sv-gn-${unitNum}-${spec.order}`;
   const svHelpers = ['å', 'ä', 'ö', 'Å', 'Ä', 'Ö'];
+
+  const guide = spec.lessonGuide;
+  const page1Body = guide?.paragraphs ?? [spec.grammar.summary, spec.grammar.explanation];
+
+  const teachingPages: TeachingPageDTO[] = [
+    {
+      id: `${lessonId}-tp1`,
+      order: 1,
+      title: guide?.title ?? spec.grammar.title,
+      badge: '1 • Lesson Guide',
+      body: page1Body,
+      examples: spec.grammar.examples,
+      contrastPair: guide?.contrastPair,
+    },
+    {
+      id: `${lessonId}-tp2`,
+      order: 2,
+      title: `${spec.title}: Pattern Table`,
+      badge: '2 • Reference Table',
+      body: [spec.grammar.summary],
+      table: guide?.table ?? {
+        caption: 'Key Expressions in This Lesson',
+        headers: ['Swedish', 'Pronunciation', 'English', 'Example'],
+        rows: spec.vocab.map((v) => [
+          v.term,
+          v.phonetic,
+          v.translation,
+          v.exampleSentence,
+        ]),
+      },
+      tip: guide?.tip ?? spec.grammar.explanation,
+    },
+    {
+      id: `${lessonId}-tp3`,
+      order: 3,
+      title: 'Vocabulary & Phrases Before You Practice',
+      badge: '3 • Study Words',
+      body: [
+        'Review and listen to every new Swedish word and phrase below before starting the knowledge check. Every question in the next part tests only what you see in this lesson.',
+      ],
+      examples: spec.vocab.map((v) => ({
+        target: v.term,
+        translation: `${v.translation} — "${v.exampleSentence}" (${v.exampleTranslation})`,
+        note: `${v.partOfSpeech} • ${v.phonetic}`,
+      })),
+    },
+  ];
 
   const exercises: SeedExercise[] = [
     {
@@ -187,6 +252,7 @@ export function buildSwedishLesson(unitNum: number, spec: CompactLessonSpec): Se
     estimatedMinutes: spec.estimatedMinutes,
     xpReward: spec.xpReward,
     cefrLevel: 'A1',
+    teachingPages,
     grammarNotes: [
       {
         id: gnId,

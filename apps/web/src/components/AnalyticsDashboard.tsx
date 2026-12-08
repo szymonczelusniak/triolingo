@@ -285,7 +285,7 @@ export const AnalyticsDashboard: React.FC<AnalyticsDashboardProps> = ({
                   {course.flagEmoji} {course.name}
                 </span>
                 <span className="text-xs font-semibold text-slate-500 dark:text-slate-400">
-                  {course.completedLessons}/{course.totalLessons} lessons
+                  {course.completionPercent}% • {course.completedLessons}/{course.totalLessons} lessons
                 </span>
               </div>
 
@@ -297,13 +297,13 @@ export const AnalyticsDashboard: React.FC<AnalyticsDashboardProps> = ({
                     </span>
                     <span className="inline-flex items-center gap-1 font-phonetic text-indigo-600 dark:text-indigo-400">
                       <Award className="w-3.5 h-3.5 text-amber-500" />
-                      Tier {u.masteryLevel} ({u.masteryPercent}%)
+                      {u.completionPercent}% done • Tier {u.masteryLevel} ({u.masteryPercent}%)
                     </span>
                   </div>
                   <div className="h-2 rounded-full bg-slate-100 dark:bg-slate-800 overflow-hidden">
                     <div
                       className="h-full rounded-full bg-indigo-600"
-                      style={{ width: `${u.masteryPercent}%` }}
+                      style={{ width: `${u.completionPercent}%` }}
                     />
                   </div>
                 </div>

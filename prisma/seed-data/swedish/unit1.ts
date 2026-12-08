@@ -17,6 +17,36 @@ export const swedishUnit1: SeedUnit = {
       theme: 'Culture',
       estimatedMinutes: 10,
       xpReward: 25,
+      lessonGuide: {
+        title: 'How Swedes Greet & Say Goodbye',
+        paragraphs: [
+          'In Sweden, everyday greetings are friendly and informal. Because of the "du-reformen" in the 1960s, Swedes address almost everyone—from baristas and shopkeepers to teachers and coworkers—with the informal pronoun "du" (you).',
+          'Use "Hej!" at any time of day. Early in the morning you can say "God morgon", and when parting ways say "Hej då!" (Goodbye) or "Vi ses!" (See you!). To ask how someone is doing, ask "Hur mår du?".',
+        ],
+        contrastPair: {
+          title: 'Greeting vs. Parting',
+          left: {
+            sentence: 'Hej! Hur mår du?',
+            explanation: 'Used when meeting someone ("Hi! How are you?").',
+          },
+          right: {
+            sentence: 'Vi ses, hej då!',
+            explanation: 'Used when leaving ("See you, goodbye!").',
+          },
+        },
+        table: {
+          caption: 'Essential Swedish Greetings & Farewells',
+          headers: ['Swedish', 'When to Use', 'English'],
+          rows: [
+            ['Hej!', 'Anytime when arriving or meeting', 'Hello / Hi'],
+            ['God morgon', 'Early morning greeting', 'Good morning'],
+            ['Hur mår du?', 'Asking how someone feels', 'How are you?'],
+            ['Vi ses!', 'Parting when you will meet again', 'See you!'],
+            ['Hej då!', 'Friendly everyday goodbye', 'Goodbye / Bye'],
+          ],
+        },
+        tip: 'Notice that "Hur mår du?" uses the verb "mår" (feel) rather than "är" (are).',
+      },
       grammar: {
         title: 'Informal "Du" & Friendly Greetings',
         summary: 'Sweden uses informal "du" (you) almost everywhere—even with strangers and professors.',
@@ -91,6 +121,35 @@ export const swedishUnit1: SeedUnit = {
       theme: 'Culture',
       estimatedMinutes: 10,
       xpReward: 25,
+      lessonGuide: {
+        title: 'Being Polite in Swedish: Tack, Ursäkta & Varsågod',
+        paragraphs: [
+          'Swedish politeness is warm, direct, and efficient. Instead of adding a separate word like "please" at the start of every sentence, Swedes place ", tack" (thank you / please) at the end of a request: "En kaffe, tack."',
+          'When someone hands you an item or responds to your "Tack", they say "Varsågod!" (Here you go / You are welcome). When you need to get someone’s attention or squeeze past on a bus, say "Ursäkta!" (Excuse me).',
+        ],
+        contrastPair: {
+          title: 'Ursäkta vs. Varsågod',
+          left: {
+            sentence: 'Ursäkta, kan du hjälpa mig?',
+            explanation: 'Say "Ursäkta" BEFORE asking a stranger for help or directions.',
+          },
+          right: {
+            sentence: 'Varsågod, här är ditt kaffe!',
+            explanation: 'Say "Varsågod" when handing something over or replying to "Tack".',
+          },
+        },
+        table: {
+          caption: 'Everyday Politeness Expressions',
+          headers: ['Swedish', 'Pronunciation', 'English Meaning'],
+          rows: [
+            ['Tack', '/tak/', 'Thank you / Please (at end of request)'],
+            ['Tack så mycket', '/tak soː ˈmʏkːɛ/', 'Thank you very much'],
+            ['Varsågod', '/ˈvaʂːɔˌɡuːd/', 'You are welcome / Here you go'],
+            ['Ursäkta', '/ʉːˈʂɛkːta/', 'Excuse me (getting attention)'],
+          ],
+        },
+        tip: '"Tack så mycket" literally means "Thanks so much" and is the go-to way to show extra gratitude.',
+      },
       grammar: {
         title: 'Using "Tack" & "Varsågod"',
         summary: '"Tack" means both "thank you" and "please" at the end of a request.',
@@ -164,6 +223,35 @@ export const swedishUnit1: SeedUnit = {
       theme: 'Culture',
       estimatedMinutes: 11,
       xpReward: 25,
+      lessonGuide: {
+        title: 'Introducing Yourself & The Golden V2 Rule',
+        paragraphs: [
+          'To introduce yourself in Swedish, say "Jag heter [name]" (literally "I am called...") and "Jag kommer från [country]" (I come from...). To ask someone else’s name, ask "Vad heter du?".',
+          'Swedish follows the V2 (Verb-Second) rule in main statements: the conjugated verb MUST sit in slot 2. In "Jag heter Astrid", slot 1 is "Jag" and slot 2 is "heter". When greeting someone new, add "Trevligt att träffas!" (Nice to meet you!).',
+        ],
+        contrastPair: {
+          title: 'Statement vs. Question',
+          left: {
+            sentence: 'Jag heter Oskar.',
+            explanation: 'Statement: Subject (Jag) in slot 1, Verb (heter) in slot 2.',
+          },
+          right: {
+            sentence: 'Vad heter du?',
+            explanation: 'Question word (Vad) in slot 1, Verb (heter) STILL in slot 2!',
+          },
+        },
+        table: {
+          caption: 'Introduction Building Blocks',
+          headers: ['Slot 1', 'Slot 2 (Verb)', 'Rest of Sentence', 'English'],
+          rows: [
+            ['Jag', 'heter', 'Maja.', 'My name is Maja.'],
+            ['Vad', 'heter', 'du?', 'What is your name?'],
+            ['Jag', 'kommer', 'från Sverige.', 'I come from Sweden.'],
+            ['—', 'Trevligt att träffas!', '—', 'Nice to meet you!'],
+          ],
+        },
+        tip: 'Notice "heter" never changes form—it is "jag heter", "du heter", "hon heter", and "vi heter".',
+      },
       grammar: {
         title: 'The Swedish V2 (Verb-Second) Rule',
         summary: 'In main statements, the conjugated verb is ALWAYS in position 2.',
@@ -265,6 +353,33 @@ export const swedishUnit1: SeedUnit = {
       theme: 'Dining',
       estimatedMinutes: 11,
       xpReward: 25,
+      lessonGuide: {
+        title: 'Swedish Indefinite Articles: En vs. Ett',
+        paragraphs: [
+          'Swedish has two grammatical genders for nouns: common gender (en-words) and neuter gender (ett-words). Roughly 75% of Swedish nouns are en-words, and 25% are ett-words.',
+          'Both "en" and "ett" mean "a" or "an" when speaking about something general or unfamiliar—like "en kopp kaffe" (a cup of coffee) or "ett äpple" (an apple). Because noun gender cannot always be guessed from meaning, always memorize each new noun together with "en" or "ett".',
+        ],
+        contrastPair: {
+          title: 'En-word vs. Ett-word',
+          left: {
+            sentence: 'Jag vill ha en kopp kaffe.',
+            explanation: '"kopp" is an en-word (common gender), so it takes "en".',
+          },
+          right: {
+            sentence: 'Jag vill ha ett äpple.',
+            explanation: '"äpple" is an ett-word (neuter gender), so it takes "ett".',
+          },
+        },
+        table: {
+          caption: 'Common En-words vs. Ett-words',
+          headers: ['Gender', 'Article', 'Swedish Example', 'English'],
+          rows: [
+            ['Common (75%)', 'en', 'en kaffe / en kopp', 'a coffee / a cup'],
+            ['Neuter (25%)', 'ett', 'ett glas / ett äpple', 'a glass / an apple'],
+          ],
+        },
+        tip: 'Most nouns for people, animals, and drinks/pastries are en-words (en kaffe, en bulle), while fruits ending in -e like "ett äpple" are often ett-words.',
+      },
       grammar: {
         title: 'Two Genders: En-words & Ett-words',
         summary: 'About 75% of Swedish nouns use "en" (common), and 25% use "ett" (neuter).',
@@ -339,6 +454,35 @@ export const swedishUnit1: SeedUnit = {
       theme: 'Dining',
       estimatedMinutes: 12,
       xpReward: 30,
+      lessonGuide: {
+        title: 'Fika Culture & Polite Ordering with "Kan jag få..."',
+        paragraphs: [
+          '"Fika" is both a noun and a verb in Sweden—it means slowing down for coffee and a pastry (most famously "en kanelbulle", a cardamom-spiced cinnamon bun) with friends or colleagues.',
+          'At a café counter, use "Kan jag få..." (May I have...) followed by your order and ", tack" at the end. When you are ready to leave a table-service restaurant, ask for "notan" (the check).',
+        ],
+        contrastPair: {
+          title: 'Ordering vs. Paying',
+          left: {
+            sentence: 'Kan jag få en kanelbulle, tack?',
+            explanation: 'Polite phrase to order food or drinks ("May I have...").',
+          },
+          right: {
+            sentence: 'Kan vi få notan, tack?',
+            explanation: 'Used at the end of a meal to ask for the check.',
+          },
+        },
+        table: {
+          caption: 'At the Swedish Konditori (Café)',
+          headers: ['Swedish', 'Literal / Context', 'English'],
+          rows: [
+            ['fika', 'Social coffee & pastry break', 'a coffee break / to have fika'],
+            ['en kanelbulle', 'Classic Swedish cinnamon bun', 'a cinnamon bun'],
+            ['Kan jag få...?', 'Standard polite ordering opener', 'May I have...?'],
+            ['notan', 'Definite noun ("the check")', 'the bill / check'],
+          ],
+        },
+        tip: 'Remember: "Varsågod!" is what the barista says when handing you your order—reply with a smile and "Tack!".',
+      },
       grammar: {
         title: 'Polite Ordering with "Jag skulle vilja ha"',
         summary: '"Jag skulle vilja ha..." (I would like) or "Kan jag få...?" sound warm and polite.',
@@ -444,6 +588,36 @@ export const swedishUnit1: SeedUnit = {
       theme: 'Everyday',
       estimatedMinutes: 11,
       xpReward: 25,
+      lessonGuide: {
+        title: 'Counting from 0 to 20 in Swedish',
+        paragraphs: [
+          'Swedish numbers 1–12 are short, everyday building blocks: ett (1), två (2), tre (3), fyra (4), fem (5), sex (6), sju (7), åtta (8), nio (9), tio (10), elva (11), tolv (12).',
+          'When counting abstractly ("1, 2, 3...") or before an ett-word ("ett bord", one table), use "ett". Before an en-word ("en kaffe", one coffee), use "en". Notice "sju" (7) starts with the airy Swedish "sj"-sound (/ɧʉː/).',
+        ],
+        contrastPair: {
+          title: 'Ett vs. En for "One"',
+          left: {
+            sentence: 'Ett bord för två, tack.',
+            explanation: '"bord" (table) is an ett-word, so "one table" is "ett bord".',
+          },
+          right: {
+            sentence: 'En kaffe för mig, tack.',
+            explanation: '"kaffe" takes "en" here ("one coffee").',
+          },
+        },
+        table: {
+          caption: 'Key Numbers 1–12',
+          headers: ['Digit', 'Swedish', 'Digit', 'Swedish'],
+          rows: [
+            ['1', 'ett / en', '7', 'sju'],
+            ['2', 'två', '8', 'åtta'],
+            ['3', 'tre', '9', 'nio'],
+            ['5', 'fem', '10', 'tio'],
+            ['6', 'sex', '12', 'tolv'],
+          ],
+        },
+        tip: 'Practice saying "sju" (/ɧʉː/) softly—it sounds almost like blowing air gently while rounding your lips for "u".',
+      },
       grammar: {
         title: 'Ett vs. En for the Number "One"',
         summary: 'Use "ett" when counting abstractly (ett, två, tre), and "en" before en-nouns.',
@@ -518,6 +692,35 @@ export const swedishUnit1: SeedUnit = {
       theme: 'Culture',
       estimatedMinutes: 11,
       xpReward: 30,
+      lessonGuide: {
+        title: 'Days of the Week & Lowercase Rules',
+        paragraphs: [
+          'Unlike English, Swedish days of the week are ALWAYS written in lowercase: måndag (Monday), tisdag (Tuesday), onsdag (Wednesday), torsdag (Thursday), fredag (Friday), lördag (Saturday), söndag (Sunday).',
+          'To say "on Monday" or "on Friday", put the preposition "på" before the weekday: "på måndag". And remember V2 word order: if "På måndag" starts the sentence, the verb comes right after it ("På måndag dricker jag kaffe").',
+        ],
+        contrastPair: {
+          title: 'Subject-First vs. Weekday-First (V2)',
+          left: {
+            sentence: 'Jag dricker kaffe på måndag.',
+            explanation: 'Subject (Jag) first, verb (dricker) second.',
+          },
+          right: {
+            sentence: 'På måndag dricker jag kaffe.',
+            explanation: '"På måndag" moves to slot 1 -> verb "dricker" stays in slot 2!',
+          },
+        },
+        table: {
+          caption: 'The Swedish Week',
+          headers: ['Swedish', 'English', 'Swedish', 'English'],
+          rows: [
+            ['måndag', 'Monday', 'fredag', 'Friday'],
+            ['tisdag', 'Tuesday', 'lördag', 'Saturday'],
+            ['onsdag', 'Wednesday', 'söndag', 'Sunday'],
+            ['torsdag', 'Thursday', 'Trevlig helg!', 'Have a nice weekend!'],
+          ],
+        },
+        tip: 'Swedes love "fredagsmys" (cozy Friday)—relaxing at home with snacks, candles, and family after the workweek.',
+      },
       grammar: {
         title: 'Preposition "På" for Days of the Week',
         summary: 'Swedish weekdays are lowercase and take "på" (på måndag = on Monday).',
@@ -592,6 +795,35 @@ export const swedishUnit1: SeedUnit = {
       theme: 'Everyday',
       estimatedMinutes: 12,
       xpReward: 30,
+      lessonGuide: {
+        title: 'Telling Time: Watch Out for "Halv"!',
+        paragraphs: [
+          'To ask "What time is it?", ask "Vad är klockan?". To answer on the hour, say "Klockan är + number" (e.g., "Klockan är nio" = It is 9:00).',
+          'Here is the most famous Swedish time rule: "halv + hour" means 30 minutes BEFORE that hour, not after! So "halv tre" literally means "halfway to three" = 2:30, and "halv nio" = 8:30. Meanwhile, "kvart över" means quarter past (:15).',
+        ],
+        contrastPair: {
+          title: 'English "Half Past" vs. Swedish "Halv"',
+          left: {
+            sentence: 'Klockan är halv tre.',
+            explanation: 'Means 2:30 (halfway toward 3:00).',
+          },
+          right: {
+            sentence: 'Klockan är kvart över tre.',
+            explanation: 'Means 3:15 (a quarter past 3:00).',
+          },
+        },
+        table: {
+          caption: 'Clock Expressions in Swedish',
+          headers: ['Time', 'Swedish', 'Literal Meaning'],
+          rows: [
+            ['9:00', 'klockan nio', 'nine o’clock'],
+            ['8:30', 'halv nio', 'halfway to nine'],
+            ['2:30', 'halv tre', 'halfway to three'],
+            ['4:15', 'kvart över fyra', 'quarter over four'],
+          ],
+        },
+        tip: 'Whenever you hear "halv [X]", subtract 30 minutes from [X] in your head: halv åtta = 7:30!',
+      },
       grammar: {
         title: 'Watch Out for "Halv" (Half Before the Hour!)',
         summary: '"Halv tre" means 2:30 (halfway to three), NOT 3:30!',
@@ -665,6 +897,36 @@ export const swedishUnit1: SeedUnit = {
       theme: 'Culture',
       estimatedMinutes: 12,
       xpReward: 30,
+      lessonGuide: {
+        title: 'Countries, Languages & Where You Live',
+        paragraphs: [
+          'In Swedish, country names are capitalized (Sverige = Sweden), whereas language names are ALWAYS lowercase (svenska = Swedish, engelska = English).',
+          'To say where you live, use "Jag bor i + city/country" ("Jag bor i Stockholm"). To talk about languages, use "Jag pratar lite svenska" (I speak a little Swedish), "Jag förstår" (I understand), or the reflexive phrase "Jag lär mig svenska" (I am learning Swedish).',
+        ],
+        contrastPair: {
+          title: 'Country (Capitalized) vs. Language (Lowercase)',
+          left: {
+            sentence: 'Jag bor i Sverige.',
+            explanation: 'Country name "Sverige" starts with a capital S.',
+          },
+          right: {
+            sentence: 'Jag pratar svenska och engelska.',
+            explanation: 'Language names "svenska" and "engelska" are lowercase!',
+          },
+        },
+        table: {
+          caption: 'Talking About Origins & Languages',
+          headers: ['Swedish', 'English', 'Note'],
+          rows: [
+            ['Sverige', 'Sweden', 'Country (capitalized)'],
+            ['svenska / engelska', 'Swedish / English', 'Languages (lowercase)'],
+            ['Jag bor i...', 'I live in...', 'Use "i" for cities/countries'],
+            ['Jag lär mig svenska', 'I am learning Swedish', '"lär mig" = teach myself / learn'],
+            ['Jag förstår', 'I understand', 'Present tense of förstå'],
+          ],
+        },
+        tip: 'Both "pratar" and "talar" mean "speak"—"pratar" is relaxed everyday speech, while "talar" sounds slightly more formal.',
+      },
       grammar: {
         title: 'Talar / Pratar Svenska (No Capital Letters for Languages)',
         summary: 'Countries are capitalized (Sverige), but languages are lowercase (svenska).',
@@ -743,6 +1005,35 @@ export const swedishUnit1: SeedUnit = {
       theme: 'Dining',
       estimatedMinutes: 14,
       xpReward: 40,
+      lessonGuide: {
+        title: 'Unit 1 Synthesis: Your First Full Conversation',
+        paragraphs: [
+          'Let’s bring together everything you learned in Unit 1: greeting with "Hej", saying what languages you speak ("Jag pratar lite svenska"), using "i dag" (today), reacting warmly with "Självklart!" (Of course!) or "Vad kul!" (How fun!), and setting a time with "halv".',
+          'Before starting the Unit 1 Checkpoint quiz, review the three key phrases below so you recognize every word in the dialogue.',
+        ],
+        contrastPair: {
+          title: 'Casual Enthusiastic Reactions',
+          left: {
+            sentence: 'Vad kul att ses i dag!',
+            explanation: '"Vad kul..." means "How fun / cool..." when greeting a friend.',
+          },
+          right: {
+            sentence: 'Självklart! Vi ses halv tre.',
+            explanation: '"Självklart" ("Of course!") enthusiastically accepts an invitation.',
+          },
+        },
+        table: {
+          caption: 'Unit 1 High-Frequency Conversation Glue',
+          headers: ['Swedish', 'Pronunciation', 'English'],
+          rows: [
+            ['Självklart', '/ˈɧɛlvklɑːʈ/', 'Of course'],
+            ['Kul', '/kʉːl/', 'Fun / Cool'],
+            ['I dag', '/iː dɑːɡ/', 'Today'],
+            ['halv tre', '/halv treː/', '2:30'],
+          ],
+        },
+        tip: 'Notice "i dag" is traditionally written as two words in careful Swedish, though "idag" is also widely accepted.',
+      },
       grammar: {
         title: 'Putting A1.1 Together',
         summary: 'Combine V2 statements, "en/ett", polite "tack", and time phrases.',

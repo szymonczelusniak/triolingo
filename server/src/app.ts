@@ -2,6 +2,7 @@ import express, { type NextFunction, type Request, type Response } from 'express
 import cors from 'cors';
 import type { PrismaClient, UserProfile } from '@prisma/client';
 import {
+  BossTurnSchema,
   calculateSm2,
   ChingoConfigSchema,
   DataBucketSchema,
@@ -9,12 +10,16 @@ import {
   evaluateTypedAnswer,
   ImportCourseSchema,
   LoginSchema,
+  MarkWordKnownSchema,
   RegisterSchema,
   SendCallTurnSchema,
   StartCallSchema,
+  SubmitCourseExamSchema,
+  SubmitErrorChallengeSchema,
   SubmitGameScoreSchema,
   SubmitLessonSchema,
   SubmitSrsReviewSchema,
+  SubmitUnitTestSchema,
   UpdateProfileSchema,
   UpdateUserSettingsSchema,
   type CallScenario,
@@ -24,6 +29,19 @@ import {
   type VocabularyItemDTO,
 } from '@triolingo/shared';
 import { getPrismaForBucket } from './buckets.js';
+import {
+  buildCourseExam,
+  buildUnitTest,
+  COURSE_EXAM_PASS_THRESHOLD,
+  evaluateBossTurn,
+  evaluateErrorChallenge,
+  evaluateWritingHeuristic,
+  getBossById,
+  getBossScenarios,
+  getErrorChallengeById,
+  getErrorChallenges,
+  UNIT_TEST_PASS_THRESHOLD,
+} from './challenges.js';
 import { generateChingoOpening, generateChingoReply } from './chingo.js';
 import {
   generateSessionToken,
@@ -36,6 +54,7 @@ import {
   buildCoursesList,
   buildLessonDetail,
   buildUserStats,
+  computeKnownStatus,
   formatDateKey,
   importCourseToDb,
   mapSrsState,
@@ -66,6 +85,13 @@ const DEV_DEMO_ACCOUNTS: DemoAccountPreset[] = [
     displayName: 'Kasia QA',
     role: 'learner',
     description: 'Polish A1 progress, 2-day streak, 65 XP, 4 due Polish cards',
+  },
+  {
+    email: 'ai.agent@triolingo.test',
+    password: 'aipass123',
+    displayName: 'AI Agent QA (Automated)',
+    role: 'developer',
+    description: 'Dedicated AI testing profile (isolated from Alex Dev & Kasia QA)',
   },
 ];
 
@@ -361,7 +387,7 @@ export function createApp() {
 
   app.get('/api/library', requireAuth, async (req: AuthedRequest, res, next) => {
     try {
-      const library = await buildCourseLibrary(req.db!);
+      const library = await buildCourseLibrary(req.db!, req.authUser!.id);
       res.json({ library });
     } catch (err) {
       next(err);
@@ -389,27 +415,41 @@ export function createApp() {
     async (req: AuthedRequest, res, next) => {
       try {
         const courseId = String(req.params.courseId);
-        const items = await req.db!.vocabularyItem.findMany({
-          where: { courseId },
-          include: {
-            srsStates: { where: { userId: req.authUser!.id } },
-          },
-          orderBy: { id: 'asc' },
-        });
+        const [items, completedProgress] = await Promise.all([
+          req.db!.vocabularyItem.findMany({
+            where: { courseId },
+            include: {
+              srsStates: { where: { userId: req.authUser!.id } },
+            },
+            orderBy: { id: 'asc' },
+          }),
+          req.db!.userLessonProgress.findMany({
+            where: { userId: req.authUser!.id, completed: true },
+            select: { lessonId: true },
+          }),
+        ]);
+        const completedLessonIds = new Set(completedProgress.map((p) => p.lessonId));
 
-        const vocabulary: VocabularyItemDTO[] = items.map((v) => ({
-          id: v.id,
-          courseId: v.courseId,
-          lessonId: v.lessonId,
-          term: v.term,
-          translation: v.translation,
-          phonetic: v.phonetic,
-          partOfSpeech: v.partOfSpeech,
-          exampleSentence: v.exampleSentence,
-          exampleTranslation: v.exampleTranslation,
-          audioLang: v.audioLang,
-          srsState: v.srsStates[0] ? mapSrsState(v.srsStates[0]) : null,
-        }));
+        const vocabulary: VocabularyItemDTO[] = items.map((v) => {
+          const srs = v.srsStates[0];
+          return {
+            id: v.id,
+            courseId: v.courseId,
+            lessonId: v.lessonId,
+            term: v.term,
+            translation: v.translation,
+            phonetic: v.phonetic,
+            partOfSpeech: v.partOfSpeech,
+            exampleSentence: v.exampleSentence,
+            exampleTranslation: v.exampleTranslation,
+            audioLang: v.audioLang,
+            srsState: srs ? mapSrsState(srs) : null,
+            knownStatus: computeKnownStatus(
+              srs,
+              Boolean(v.lessonId && completedLessonIds.has(v.lessonId))
+            ),
+          };
+        });
 
         res.json({ vocabulary });
       } catch (err) {
@@ -429,6 +469,18 @@ export function createApp() {
         res.status(404).json({ error: 'Lesson not found' });
         return;
       }
+
+      // Enforce unit lock if previous unit's Unit Test has not been passed
+      const courses = await buildCoursesList(req.db!, req.authUser!.id);
+      const course = courses.find((c) => c.id === lesson.courseId);
+      const unit = course?.units.find((u) => u.id === lesson.unitId);
+      if (unit?.locked) {
+        res.status(403).json({
+          error: unit.lockReason ?? 'Unit is locked. Pass the previous Unit Test first.',
+        });
+        return;
+      }
+
       res.json({ lesson });
     } catch (err) {
       next(err);
@@ -1315,6 +1367,448 @@ export function createApp() {
       next(err);
     }
   });
+
+  // Helper to award XP & update daily activity/streak cleanly
+  async function awardXpAndActivity(
+    db: PrismaClient,
+    user: UserProfile,
+    xpEarned: number,
+    minutes = 3
+  ) {
+    if (xpEarned <= 0) return;
+    const now = new Date();
+    const todayKey = formatDateKey(now);
+    const yesterdayKey = formatDateKey(new Date(now.getTime() - 24 * 60 * 60 * 1000));
+
+    let nextStreak = user.streakDays;
+    if (user.lastStudyDate === todayKey) {
+      // already studied today
+    } else if (user.lastStudyDate === yesterdayKey || !user.lastStudyDate) {
+      nextStreak += 1;
+    } else {
+      nextStreak = Math.max(1, user.streakDays);
+    }
+
+    const nextDailyXp =
+      user.lastStudyDate === todayKey ? user.dailyXp + xpEarned : xpEarned;
+
+    await db.userProfile.update({
+      where: { id: user.id },
+      data: {
+        totalXp: { increment: xpEarned },
+        dailyXp: nextDailyXp,
+        streakDays: nextStreak,
+        longestStreak: Math.max(user.longestStreak, nextStreak),
+        totalMinutesStudied: { increment: minutes },
+        lastStudyDate: todayKey,
+      },
+    });
+
+    await db.dailyActivity.upsert({
+      where: {
+        userId_dateKey: {
+          userId: user.id,
+          dateKey: todayKey,
+        },
+      },
+      update: {
+        xpEarned: { increment: xpEarned },
+        minutesStudied: { increment: minutes },
+      },
+      create: {
+        userId: user.id,
+        dateKey: todayKey,
+        xpEarned,
+        minutesStudied: minutes,
+        lessonsCount: 0,
+        reviewsCount: 0,
+      },
+    });
+  }
+
+  // Known Words Library toggle
+  app.post(
+    '/api/vocabulary/:vocabularyId/mark-known',
+    requireAuth,
+    async (req: AuthedRequest, res, next) => {
+      try {
+        const parsed = MarkWordKnownSchema.safeParse(req.body);
+        if (!parsed.success) {
+          res.status(400).json({ error: 'Invalid payload' });
+          return;
+        }
+        const db = req.db!;
+        const user = req.authUser!;
+        const vocabularyId = String(req.params.vocabularyId);
+        const vocab = await db.vocabularyItem.findUnique({ where: { id: vocabularyId } });
+        if (!vocab) {
+          res.status(404).json({ error: 'Vocabulary item not found' });
+          return;
+        }
+
+        if (parsed.data.known) {
+          const nextReviewAt = new Date(Date.now() + 7 * 24 * 60 * 60 * 1000);
+          await db.srsState.upsert({
+            where: {
+              userId_vocabularyId: { userId: user.id, vocabularyId },
+            },
+            update: {
+              repetitions: 2,
+              retentionStrength: 90,
+              intervalDays: 7,
+              nextReviewAt,
+            },
+            create: {
+              userId: user.id,
+              vocabularyId,
+              easeFactor: 2.6,
+              intervalDays: 7,
+              repetitions: 2,
+              retentionStrength: 90,
+              nextReviewAt,
+              lastReviewedAt: new Date(),
+              totalReviews: 1,
+              correctReviews: 1,
+            },
+          });
+        } else {
+          await db.srsState.deleteMany({
+            where: { userId: user.id, vocabularyId },
+          });
+        }
+
+        const stats = await buildUserStats(db, user.id, req.authBucket!);
+        res.json({
+          vocabularyId,
+          knownStatus: parsed.data.known ? 'known' : 'unseen',
+          stats,
+        });
+      } catch (err) {
+        next(err);
+      }
+    }
+  );
+
+  // End-of-Unit Tests (required >=70% to unlock next unit)
+  app.get('/api/units/:unitId/test', requireAuth, async (req: AuthedRequest, res, next) => {
+    try {
+      const unitId = String(req.params.unitId);
+      const unitTest = await buildUnitTest(req.db!, unitId);
+      if (!unitTest) {
+        res.status(404).json({ error: 'Unit not found' });
+        return;
+      }
+      res.json({ unitTest });
+    } catch (err) {
+      next(err);
+    }
+  });
+
+  app.post(
+    '/api/units/:unitId/test/submit',
+    requireAuth,
+    async (req: AuthedRequest, res, next) => {
+      try {
+        const parsed = SubmitUnitTestSchema.safeParse({
+          ...req.body,
+          unitId: String(req.params.unitId),
+        });
+        if (!parsed.success) {
+          res.status(400).json({ error: 'Validation failed', details: parsed.error.flatten() });
+          return;
+        }
+
+        const db = req.db!;
+        const user = req.authUser!;
+        const bucket = req.authBucket!;
+        const { unitId, objectiveCorrect, objectiveTotal, writingText, devOverrideScore } =
+          parsed.data;
+
+        const unitTest = await buildUnitTest(db, unitId);
+        if (!unitTest) {
+          res.status(404).json({ error: 'Unit not found' });
+          return;
+        }
+
+        const objectiveScore = Math.min(
+          100,
+          Math.round((Math.min(objectiveCorrect, objectiveTotal) / objectiveTotal) * 100)
+        );
+        const writingEval = evaluateWritingHeuristic({
+          text: writingText,
+          minWords: unitTest.writingTask.minWords,
+          requiredKeywords: unitTest.writingTask.requiredKeywords,
+          languageName: unitTest.languageName,
+        });
+
+        let finalScore = Math.round(objectiveScore * 0.65 + writingEval.writingScore * 0.35);
+        let finalFeedback = writingEval.feedback;
+
+        if (devOverrideScore !== undefined && user.role === 'developer') {
+          finalScore = devOverrideScore;
+          finalFeedback = `[Dev QA Override: ${devOverrideScore}%] ${writingEval.feedback}`;
+        }
+
+        const passed = finalScore >= UNIT_TEST_PASS_THRESHOLD;
+        const xpEarned = passed ? 45 : 12;
+
+        await db.unitTestAttempt.create({
+          data: {
+            userId: user.id,
+            unitId,
+            score: finalScore,
+            passed,
+            writingText,
+            writingScore: writingEval.writingScore,
+            feedback: finalFeedback,
+          },
+        });
+
+        await awardXpAndActivity(db, user, xpEarned, 4);
+        const stats = await buildUserStats(db, user.id, bucket);
+
+        res.json({
+          score: finalScore,
+          passed,
+          objectiveScore,
+          writingScore: writingEval.writingScore,
+          writingFeedback: finalFeedback,
+          matchedKeywords: writingEval.matchedKeywords,
+          xpEarned,
+          unlockedNextUnit: passed,
+          stats,
+        });
+      } catch (err) {
+        next(err);
+      }
+    }
+  );
+
+  // End-of-Course Final Exams
+  app.get('/api/courses/:courseId/exam', requireAuth, async (req: AuthedRequest, res, next) => {
+    try {
+      const courseId = String(req.params.courseId);
+      const exam = await buildCourseExam(req.db!, courseId);
+      if (!exam) {
+        res.status(404).json({ error: 'Course not found' });
+        return;
+      }
+      res.json({ exam });
+    } catch (err) {
+      next(err);
+    }
+  });
+
+  app.post(
+    '/api/courses/:courseId/exam/submit',
+    requireAuth,
+    async (req: AuthedRequest, res, next) => {
+      try {
+        const parsed = SubmitCourseExamSchema.safeParse({
+          ...req.body,
+          courseId: String(req.params.courseId),
+        });
+        if (!parsed.success) {
+          res.status(400).json({ error: 'Validation failed', details: parsed.error.flatten() });
+          return;
+        }
+
+        const db = req.db!;
+        const user = req.authUser!;
+        const bucket = req.authBucket!;
+        const {
+          courseId,
+          readingCorrect,
+          readingTotal,
+          errorCorrect,
+          errorTotal,
+          clozeCorrect,
+          clozeTotal,
+          writingText,
+          devOverrideScore,
+        } = parsed.data;
+
+        const exam = await buildCourseExam(db, courseId);
+        if (!exam) {
+          res.status(404).json({ error: 'Course not found' });
+          return;
+        }
+
+        const readingScore = Math.round((Math.min(readingCorrect, readingTotal) / readingTotal) * 100);
+        const errorScore = Math.round((Math.min(errorCorrect, errorTotal) / errorTotal) * 100);
+        const clozeScore = Math.round((Math.min(clozeCorrect, clozeTotal) / clozeTotal) * 100);
+        const writingEval = evaluateWritingHeuristic({
+          text: writingText,
+          minWords: exam.writingTask.minWords,
+          requiredKeywords: exam.writingTask.requiredKeywords,
+          languageName: exam.languageName,
+        });
+
+        let finalScore = Math.round(
+          readingScore * 0.25 +
+            errorScore * 0.25 +
+            clozeScore * 0.25 +
+            writingEval.writingScore * 0.25
+        );
+        let writingFeedback = writingEval.feedback;
+
+        if (devOverrideScore !== undefined && user.role === 'developer') {
+          finalScore = devOverrideScore;
+          writingFeedback = `[Dev QA Override: ${devOverrideScore}%] ${writingEval.feedback}`;
+        }
+
+        const passed = finalScore >= COURSE_EXAM_PASS_THRESHOLD;
+        const xpEarned = passed ? 80 : 20;
+
+        await db.courseExamAttempt.create({
+          data: {
+            userId: user.id,
+            courseId,
+            score: finalScore,
+            passed,
+            writingText,
+            breakdownJson: JSON.stringify({
+              readingScore,
+              errorScore,
+              clozeScore,
+              writingScore: writingEval.writingScore,
+            }),
+          },
+        });
+
+        await awardXpAndActivity(db, user, xpEarned, 8);
+        const stats = await buildUserStats(db, user.id, bucket);
+
+        res.json({
+          score: finalScore,
+          passed,
+          breakdown: {
+            readingScore,
+            errorScore,
+            clozeScore,
+            writingScore: writingEval.writingScore,
+          },
+          writingFeedback,
+          xpEarned,
+          stats,
+        });
+      } catch (err) {
+        next(err);
+      }
+    }
+  );
+
+  // Boss Fights (Negotiation Arena)
+  app.get('/api/challenges/bosses', requireAuth, (req: AuthedRequest, res) => {
+    const courseId =
+      typeof req.query.courseId === 'string' && req.query.courseId
+        ? req.query.courseId
+        : undefined;
+    res.json({ bosses: getBossScenarios(courseId) });
+  });
+
+  app.post(
+    '/api/challenges/bosses/turn',
+    requireAuth,
+    async (req: AuthedRequest, res, next) => {
+      try {
+        const parsed = BossTurnSchema.safeParse(req.body);
+        if (!parsed.success) {
+          res.status(400).json({ error: 'Validation failed', details: parsed.error.flatten() });
+          return;
+        }
+
+        const boss = getBossById(parsed.data.bossId);
+        if (!boss) {
+          res.status(404).json({ error: 'Boss scenario not found' });
+          return;
+        }
+
+        const db = req.db!;
+        const user = req.authUser!;
+        const bucket = req.authBucket!;
+
+        const result = await evaluateBossTurn(boss, parsed.data);
+
+        if (result.status !== 'active') {
+          await db.challengeAttempt.create({
+            data: {
+              userId: user.id,
+              challengeType: 'boss_fight',
+              challengeId: boss.id,
+              courseId: boss.courseId,
+              score: result.goalProgress,
+              won: result.status === 'won',
+              xpEarned: result.xpEarned,
+            },
+          });
+          await awardXpAndActivity(db, user, result.xpEarned, 3);
+          result.stats = await buildUserStats(db, user.id, bucket);
+        }
+
+        res.json(result);
+      } catch (err) {
+        next(err);
+      }
+    }
+  );
+
+  // Error-Detection Challenges ("Student Paper")
+  app.get('/api/challenges/errors', requireAuth, (req: AuthedRequest, res) => {
+    const courseId =
+      typeof req.query.courseId === 'string' && req.query.courseId
+        ? req.query.courseId
+        : undefined;
+    res.json({ challenges: getErrorChallenges(courseId) });
+  });
+
+  app.post(
+    '/api/challenges/errors/submit',
+    requireAuth,
+    async (req: AuthedRequest, res, next) => {
+      try {
+        const parsed = SubmitErrorChallengeSchema.safeParse(req.body);
+        if (!parsed.success) {
+          res.status(400).json({ error: 'Validation failed', details: parsed.error.flatten() });
+          return;
+        }
+
+        const challenge = getErrorChallengeById(parsed.data.challengeId);
+        if (!challenge) {
+          res.status(404).json({ error: 'Error-detection challenge not found' });
+          return;
+        }
+
+        const db = req.db!;
+        const user = req.authUser!;
+        const bucket = req.authBucket!;
+
+        const evalResult = evaluateErrorChallenge(challenge, parsed.data.selections);
+
+        await db.challengeAttempt.create({
+          data: {
+            userId: user.id,
+            challengeType: 'error_detection',
+            challengeId: challenge.id,
+            courseId: challenge.courseId,
+            score: evalResult.score,
+            won: evalResult.score >= 70,
+            xpEarned: evalResult.xpEarned,
+          },
+        });
+
+        await awardXpAndActivity(db, user, evalResult.xpEarned, 2);
+        const stats = await buildUserStats(db, user.id, bucket);
+
+        res.json({
+          ...evalResult,
+          stats,
+        });
+      } catch (err) {
+        next(err);
+      }
+    }
+  );
 
   app.use(
     (

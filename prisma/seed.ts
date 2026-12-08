@@ -81,6 +81,7 @@ async function seedCourse(prisma: PrismaClient, courseData: SeedCourse) {
           estimatedMinutes: lesson.estimatedMinutes,
           xpReward: lesson.xpReward,
           cefrLevel: lesson.cefrLevel,
+          teachingJson: JSON.stringify(lesson.teachingPages ?? []),
         },
         create: {
           id: lesson.id,
@@ -92,6 +93,7 @@ async function seedCourse(prisma: PrismaClient, courseData: SeedCourse) {
           estimatedMinutes: lesson.estimatedMinutes,
           xpReward: lesson.xpReward,
           cefrLevel: lesson.cefrLevel,
+          teachingJson: JSON.stringify(lesson.teachingPages ?? []),
         },
       });
 
@@ -400,6 +402,81 @@ async function seedDevUsers(prisma: PrismaClient) {
         repetitions: 1,
         retentionStrength: 68,
         nextReviewAt: new Date(today.getTime() - 30 * 60 * 1000),
+        lastReviewedAt: yesterday,
+        totalReviews: 1,
+        correctReviews: 1,
+      },
+    });
+  }
+
+  // 3rd Dedicated AI Assistant QA account in Dev bucket (isolated from Alex Dev & Kasia QA)
+  const aiCreds = hashPassword('aipass123');
+  const aiUser = await prisma.userProfile.upsert({
+    where: { email: 'ai.agent@triolingo.test' },
+    update: {},
+    create: {
+      id: 'dev-user-ai',
+      email: 'ai.agent@triolingo.test',
+      username: 'ai.qa.agent',
+      passwordHash: aiCreds.hash,
+      passwordSalt: aiCreds.salt,
+      displayName: 'AI Agent QA (Automated)',
+      bio: 'Dedicated AI agent testing account — separate from user QA profiles so automated checks never touch your state.',
+      nativeLanguage: 'English',
+      cefrGoal: 'B2',
+      avatarColor: '#8B5CF6',
+      preferredTheme: 'dark',
+      role: 'developer',
+      bucket: 'dev',
+      activeCourseId: 'course-es',
+      totalXp: 115,
+      dailyXp: 25,
+      dailyXpGoal: 50,
+      streakDays: 4,
+      longestStreak: 4,
+      streakFreezes: 2,
+      totalMinutesStudied: 30,
+      lastStudyDate: formatDateKey(today),
+    },
+  });
+
+  await prisma.userLessonProgress.upsert({
+    where: {
+      userId_lessonId: {
+        userId: aiUser.id,
+        lessonId: 'es-u1-l1',
+      },
+    },
+    update: {},
+    create: {
+      userId: aiUser.id,
+      lessonId: 'es-u1-l1',
+      completed: true,
+      bestScore: 95,
+      attempts: 1,
+      totalCorrect: 6,
+      totalAnswered: 7,
+      lastCompletedAt: today,
+    },
+  });
+
+  for (const vocabularyId of devDueVocab) {
+    await prisma.srsState.upsert({
+      where: {
+        userId_vocabularyId: {
+          userId: aiUser.id,
+          vocabularyId,
+        },
+      },
+      update: {},
+      create: {
+        userId: aiUser.id,
+        vocabularyId,
+        easeFactor: 2.5,
+        intervalDays: 1,
+        repetitions: 1,
+        retentionStrength: 62,
+        nextReviewAt: new Date(today.getTime() - 60 * 60 * 1000),
         lastReviewedAt: yesterday,
         totalReviews: 1,
         correctReviews: 1,

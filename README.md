@@ -35,7 +35,7 @@ triolingo/
   - Never touched by `npm test` or `npm run db:reset:dev`.
 - **Testing & Development (`dev` → `prisma/buckets/dev.db`):**
   - Isolated sandbox for QA, development, and automated tests.
-  - Pre-seeded QA profiles: `dev@triolingo.test` / `devpass123` and `qa.polish@triolingo.test` / `qapass123`.
+  - Pre-seeded QA profiles: `dev@triolingo.test` / `devpass123` (`Alex Dev`), `qa.polish@triolingo.test` / `qapass123` (`Kasia QA`), and dedicated AI agent profile `ai.agent@triolingo.test` / `aipass123` (`AI Agent QA (Automated)`).
 - **Session Infrastructure:**
   - Passwords hashed with Node `crypto.scryptSync` + per-user random salt and verified with `timingSafeEqual`.
   - Bearer sessions stored as SHA-256 token hashes in SQLite (`Session` table) and scoped strictly to their data bucket (`X-Triolingo-Bucket: live | dev`).
@@ -55,8 +55,17 @@ Triolingo includes a dedicated **Call Chingo** tab (`ChingoCallStudio`) designed
 
 - **Anki (`SrsReviewHub`):** Calibrated SM-2 spaced repetition with distinct Anki intervals (`10m` Again, `1d`/`3d` Hard, `2d`/`6d` Good, `4d`/`9d` Easy, scaling dynamically with ease factor) across Flashcards, Rapid Recall, and Audio Dictation modes.
 - **Writer Word Blaster (`WriterGame`):** Fast-paced falling-word arcade game (`Type Blaster` and `Blitz Choice` modes) with 3 shields, combo multipliers, Time Freeze power-ups, Web Audio SFX, and persisted high scores & XP (`POST /api/game/submit`, `GET /api/game/scores`).
-- **Informational Account Leveling (`calculateAccountLevel`):** Computes progressive XP levels (`Lv.1 Novice Explorer`, `Lv.2 Curious Traveler`, etc.) shown in the header, Profile, and Analytics dashboard strictly as an informational milestone without gating any content.
-- **Course Library Gallery & Course Template (`LibraryView`, `GET /api/library`, `POST /api/library/import`):** Two-step course gallery where you select a course to inspect its structured units, grammar notes, IPA vocabulary lexicon, exercises, and Raw JSON—plus an interactive **Course Template & Importer** (and [course-template.ts](file:///Users/szymon/Desktop/triolingo/prisma/seed-data/course-template.ts)) to create and import new courses directly into your active bucket.
+- **Informational Account Leveling (`calculateAccountLevel`) & Level-Up Animations:** Computes progressive XP levels (`Lv.1 Novice Explorer`, `Lv.2 Curious Traveler`, etc.) shown in the header, Profile, and Analytics dashboard strictly as an informational milestone without gating any content, paired with an animated **Level-Up Celebration Modal** whenever XP crosses a level threshold.
+- **Course Library Gallery, Known Words Library & Pre-Lesson Briefing (`LibraryView`, `LessonPlayer`, `POST /api/vocabulary/:vocabularyId/mark-known`):** Two-step course gallery where you select a course to inspect its structured units, grammar notes, IPA vocabulary lexicon, exercises, and Raw JSON—plus a dedicated **Known Words** lexicon view (`known` / `learning` / `unseen` badges & one-click toggles), pre-lesson vocabulary/grammar briefings before quizzes, and an interactive **Course Template & Importer** ([course-template.ts](file:///Users/szymon/Desktop/triolingo/prisma/seed-data/course-template.ts)).
+
+## Unit Locking, Checkpoint Tests, Final Exams & Challenge Arena
+
+- **Unit Locking & Completion Progress (`GET /api/courses`, `GET/POST /api/units/:unitId/test`):** Displays live unit and course completion percentages across `Learn` and `Analytics`. Subsequent units (`Unit N+1`) remain locked until you pass the previous unit's **End-of-Unit Checkpoint Test** (`>= 70%`), which combines objective questions with a **Written Letter / Free-Text Task** evaluated on target keywords, length, and sentence structure.
+- **End-of-Course Final Exams (`GET/POST /api/courses/:courseId/exam`):** Comprehensive graduation exam (`>= 75%` to pass) featuring four distinct task formats: **Reading Comprehension**, **Inline Error Detection**, **Contextual Cloze**, and a **Formal Writing Letter**.
+- **Boss Fights & Error-Detection Challenges (`ArenaView`, `/api/challenges/bosses`, `/api/challenges/errors`):**
+  - **Boss Fights (Negotiation Roleplay):** Multi-turn realistic negotiations scored dynamically across required keywords, politeness/grammar, and persuasion alongside Boss Patience and Goal Progress meters (powered by `gemini-3.5-flash-lite` when configured, with deterministic local grading offline).
+  - **Error-Detection Challenges ("Student Paper"):** Interactive proofreading essays where you click flawed segments, type corrections, and get red-pen annotations and grammar explanations.
+- **Dev QA Auto-Test Controls (`DevQaBar`):** Accounts with `role === 'developer'` (like `Alex Dev (QA)`) render a bottom QA control bar on Lessons, Unit Checkpoint Tests, Course Exams, Boss Fights, and Error-Detection Challenges to auto-fill correct/incorrect solutions or skip with pass/fail outcomes during testing.
 
 ## Quick Start (Local)
 

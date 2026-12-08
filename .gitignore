@@ -11,12 +11,20 @@ coverage/
 .env
 .env.*
 !.env.example
+*.pem
+*.key
+*.secret*
+.secrets*
+*credentials*.json
 
 # Local SQLite databases (both dev & live buckets)
 prisma/dev.db*
-prisma/buckets/*.db*
+prisma/buckets/
 *.db
 *.db-journal
+*.db-wal
+*.db-shm
+*.sqlite*
 
 # OS & Editor artifacts
 .DS_Store

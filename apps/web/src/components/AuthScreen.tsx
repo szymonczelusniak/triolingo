@@ -238,27 +238,47 @@ export const AuthScreen: React.FC<AuthScreenProps> = ({ onAuthenticated }) => {
                 QA & Developer Quick Sign-In
               </span>
               <div className="grid gap-2">
-                {demoAccounts.map((acc) => (
+                {demoAccounts.map((acc) => {
+                  const isAiAccount = acc.email === 'ai.agent@triolingo.test';
+                  return (
                   <button
                     key={acc.email}
                     type="button"
                     disabled={submitting}
                     onClick={() => handleQuickLogin(acc.email, acc.password)}
-                    className="w-full text-left p-2.5 rounded-xl bg-white dark:bg-slate-800 border border-indigo-200/80 dark:border-indigo-800 hover:border-indigo-500 transition flex items-center justify-between gap-2 cursor-pointer"
+                    className={`w-full text-left p-2.5 rounded-xl border transition flex items-center justify-between gap-2 cursor-pointer ${
+                      isAiAccount
+                        ? 'bg-violet-50/90 dark:bg-violet-950/40 border-violet-300 dark:border-violet-700 hover:border-violet-500'
+                        : 'bg-white dark:bg-slate-800 border-indigo-200/80 dark:border-indigo-800 hover:border-indigo-500'
+                    }`}
                   >
                     <div>
-                      <p className="font-display font-bold text-xs text-slate-900 dark:text-white">
-                        {acc.displayName} ({acc.role})
-                      </p>
+                      <div className="flex flex-wrap items-center gap-1.5">
+                        <p className="font-display font-bold text-xs text-slate-900 dark:text-white">
+                          {acc.displayName} ({acc.role})
+                        </p>
+                        {isAiAccount && (
+                          <span className="px-2 py-0.5 rounded-full text-[10px] font-extrabold uppercase tracking-wider bg-violet-600 text-white">
+                            AI Only
+                          </span>
+                        )}
+                      </div>
                       <p className="text-[11px] text-slate-500 dark:text-slate-400">
                         {acc.description}
                       </p>
                     </div>
-                    <span className="text-[11px] font-bold text-indigo-600 dark:text-indigo-400 shrink-0">
+                    <span
+                      className={`text-[11px] font-bold shrink-0 ${
+                        isAiAccount
+                          ? 'text-violet-700 dark:text-violet-300'
+                          : 'text-indigo-600 dark:text-indigo-400'
+                      }`}
+                    >
                       Use →
                     </span>
                   </button>
-                ))}
+                  );
+                })}
               </div>
             </div>
           )}

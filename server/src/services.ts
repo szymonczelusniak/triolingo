@@ -10,10 +10,12 @@ import {
   type ExerciseType,
   type GrammarNoteDTO,
   type ImportCourseInput,
+  type KnownWordStatus,
   type LessonDetailDTO,
   type LibraryCourseDTO,
   type MatchingPair,
   type SrsStateDTO,
+  type TeachingPageDTO,
   type UserProfileDTO,
   type UserStatsDTO,
   type VocabularyItemDTO,
@@ -194,11 +196,24 @@ export async function buildUserStats(
   };
 }
 
+export function computeKnownStatus(
+  srsState?: { repetitions: number; retentionStrength: number } | null,
+  lessonCompleted = false
+): KnownWordStatus {
+  if (srsState && (srsState.repetitions >= 2 || srsState.retentionStrength >= 75)) {
+    return 'known';
+  }
+  if (srsState || lessonCompleted) {
+    return 'learning';
+  }
+  return 'unseen';
+}
+
 export async function buildCoursesList(
   prisma: PrismaClient,
   userId: string
 ): Promise<CourseDTO[]> {
-  const [courses, progressRows, srsRows] = await Promise.all([
+  const [courses, progressRows, srsRows, unitTestRows, examRows] = await Promise.all([
     prisma.course.findMany({
       include: {
         units: {
@@ -219,6 +234,8 @@ export async function buildCoursesList(
     }),
     prisma.userLessonProgress.findMany({ where: { userId } }),
     prisma.srsState.findMany({ where: { userId } }),
+    prisma.unitTestAttempt.findMany({ where: { userId } }),
+    prisma.courseExamAttempt.findMany({ where: { userId } }),
   ]);
 
   const progressMap = new Map(progressRows.map((p) => [p.lessonId, p]));
@@ -226,11 +243,30 @@ export async function buildCoursesList(
     srsRows.filter((s) => s.repetitions >= 1).map((s) => s.vocabularyId)
   );
 
+  const unitTestMap = new Map<string, { passed: boolean; bestScore: number }>();
+  for (const attempt of unitTestRows) {
+    const prev = unitTestMap.get(attempt.unitId);
+    unitTestMap.set(attempt.unitId, {
+      passed: Boolean(prev?.passed || attempt.passed),
+      bestScore: Math.max(prev?.bestScore ?? 0, attempt.score),
+    });
+  }
+
+  const examMap = new Map<string, { passed: boolean; bestScore: number }>();
+  for (const attempt of examRows) {
+    const prev = examMap.get(attempt.courseId);
+    examMap.set(attempt.courseId, {
+      passed: Boolean(prev?.passed || attempt.passed),
+      bestScore: Math.max(prev?.bestScore ?? 0, attempt.score),
+    });
+  }
+
   return courses.map((course) => {
     let totalLessons = 0;
     let completedLessons = 0;
+    let prevUnitPassed = true;
 
-    const units = course.units.map((unit) => {
+    const units = course.units.map((unit, uIdx) => {
       const lessons = unit.lessons.map((lesson) => {
         totalLessons += 1;
         const prog = progressMap.get(lesson.id);
@@ -253,13 +289,30 @@ export async function buildCoursesList(
       });
 
       const unitCompleted = lessons.filter((l) => l.completed).length;
+      const testStats = unitTestMap.get(unit.id);
+      const unitTestPassed = Boolean(testStats?.passed);
+      const unitTestBestScore = testStats?.bestScore ?? 0;
+
+      const locked = uIdx > 0 && !prevUnitPassed;
+      const lockReason = locked
+        ? `Pass Unit ${course.units[uIdx - 1].order}'s Unit Test (≥70%) to unlock`
+        : undefined;
+      prevUnitPassed = unitTestPassed;
+
+      const completionPercent =
+        lessons.length > 0 ? Math.round((unitCompleted / lessons.length) * 100) : 0;
+
       const avgScore =
         lessons.length > 0
           ? lessons.reduce((acc, l) => acc + l.bestScore, 0) / lessons.length
           : 0;
       const masteryPercent =
         lessons.length > 0
-          ? Math.round((unitCompleted / lessons.length) * 70 + (avgScore / 100) * 30)
+          ? Math.round(
+              (unitCompleted / lessons.length) * 55 +
+                (avgScore / 100) * 25 +
+                (unitTestPassed ? 20 : 0)
+            )
           : 0;
       const masteryLevel = Math.min(5, Math.floor(masteryPercent / 20));
 
@@ -271,8 +324,16 @@ export async function buildCoursesList(
         description: unit.description,
         cefrLevel: unit.cefrLevel as CefrLevel,
         theme: unit.theme,
+        locked,
+        lockReason,
+        completedLessons: unitCompleted,
+        totalLessons: lessons.length,
+        completionPercent,
         masteryPercent,
         masteryLevel,
+        unitTestPassed,
+        unitTestBestScore,
+        unitTestPassThreshold: 70,
         lessons,
       };
     });
@@ -280,6 +341,15 @@ export async function buildCoursesList(
     const wordsLearned = course.vocabulary.filter((v) =>
       learnedVocabIds.has(v.id)
     ).length;
+
+    const passedUnitsCount = units.filter((u) => u.unitTestPassed).length;
+    const examStats = examMap.get(course.id);
+    const examUnlocked = units.length > 0 && passedUnitsCount === units.length;
+    const examPassed = Boolean(examStats?.passed);
+    const examBestScore = examStats?.bestScore ?? 0;
+
+    const completionPercent =
+      totalLessons > 0 ? Math.round((completedLessons / totalLessons) * 100) : 0;
 
     return {
       id: course.id,
@@ -292,7 +362,12 @@ export async function buildCoursesList(
       diacritics: safeJsonParse<string[]>(course.diacriticsJson, []),
       totalLessons,
       completedLessons,
+      completionPercent,
       wordsLearned,
+      examUnlocked,
+      examPassed,
+      examBestScore,
+      examPassThreshold: 75,
       units,
     };
   });
@@ -363,19 +438,23 @@ export async function buildLessonDetail(
     hint: ex.hint ?? undefined,
   }));
 
-  const vocabulary: VocabularyItemDTO[] = lesson.vocabulary.map((v) => ({
-    id: v.id,
-    courseId: v.courseId,
-    lessonId: v.lessonId,
-    term: v.term,
-    translation: v.translation,
-    phonetic: v.phonetic,
-    partOfSpeech: v.partOfSpeech,
-    exampleSentence: v.exampleSentence,
-    exampleTranslation: v.exampleTranslation,
-    audioLang: v.audioLang,
-    srsState: v.srsStates[0] ? mapSrsState(v.srsStates[0]) : null,
-  }));
+  const vocabulary: VocabularyItemDTO[] = lesson.vocabulary.map((v) => {
+    const srs = v.srsStates[0];
+    return {
+      id: v.id,
+      courseId: v.courseId,
+      lessonId: v.lessonId,
+      term: v.term,
+      translation: v.translation,
+      phonetic: v.phonetic,
+      partOfSpeech: v.partOfSpeech,
+      exampleSentence: v.exampleSentence,
+      exampleTranslation: v.exampleTranslation,
+      audioLang: v.audioLang,
+      srsState: srs ? mapSrsState(srs) : null,
+      knownStatus: computeKnownStatus(srs, Boolean(prog?.completed)),
+    };
+  });
 
   return {
     id: lesson.id,
@@ -395,6 +474,7 @@ export async function buildLessonDetail(
     completed: Boolean(prog?.completed),
     bestScore: prog?.bestScore ?? 0,
     exerciseCount: exercises.length,
+    teachingPages: safeJsonParse<TeachingPageDTO[]>(lesson.teachingJson, []),
     exercises,
     grammarNotes: lesson.grammarNotes.map(mapGrammarNote),
     vocabulary,
@@ -402,29 +482,41 @@ export async function buildLessonDetail(
 }
 
 export async function buildCourseLibrary(
-  prisma: PrismaClient
+  prisma: PrismaClient,
+  userId?: string
 ): Promise<LibraryCourseDTO[]> {
-  const courses = await prisma.course.findMany({
-    orderBy: { id: 'asc' },
-    include: {
-      units: {
-        orderBy: { order: 'asc' },
-        include: {
-          lessons: {
-            orderBy: { order: 'asc' },
-            include: {
-              grammarNotes: true,
-              vocabulary: { orderBy: { id: 'asc' } },
-              exercises: {
-                orderBy: { order: 'asc' },
-                include: { grammarNote: true },
+  const [courses, srsRows, progressRows] = await Promise.all([
+    prisma.course.findMany({
+      orderBy: { id: 'asc' },
+      include: {
+        units: {
+          orderBy: { order: 'asc' },
+          include: {
+            lessons: {
+              orderBy: { order: 'asc' },
+              include: {
+                grammarNotes: true,
+                vocabulary: { orderBy: { id: 'asc' } },
+                exercises: {
+                  orderBy: { order: 'asc' },
+                  include: { grammarNote: true },
+                },
               },
             },
           },
         },
       },
-    },
-  });
+    }),
+    userId ? prisma.srsState.findMany({ where: { userId } }) : Promise.resolve([]),
+    userId
+      ? prisma.userLessonProgress.findMany({ where: { userId } })
+      : Promise.resolve([]),
+  ]);
+
+  const srsMap = new Map(srsRows.map((s) => [s.vocabularyId, s]));
+  const completedLessonsSet = new Set(
+    progressRows.filter((p) => p.completed).map((p) => p.lessonId)
+  );
 
   return courses.map((course) => {
     let totalLessons = 0;
@@ -452,20 +544,28 @@ export async function buildCourseLibrary(
           cefrLevel: lesson.cefrLevel as CefrLevel,
           estimatedMinutes: lesson.estimatedMinutes,
           xpReward: lesson.xpReward,
+          teachingPages: safeJsonParse<TeachingPageDTO[]>(lesson.teachingJson, []),
           grammarNotes: lesson.grammarNotes.map(mapGrammarNote),
-          vocabulary: lesson.vocabulary.map((v) => ({
-            id: v.id,
-            courseId: v.courseId,
-            lessonId: v.lessonId,
-            term: v.term,
-            translation: v.translation,
-            phonetic: v.phonetic,
-            partOfSpeech: v.partOfSpeech,
-            exampleSentence: v.exampleSentence,
-            exampleTranslation: v.exampleTranslation,
-            audioLang: v.audioLang,
-            srsState: null,
-          })),
+          vocabulary: lesson.vocabulary.map((v) => {
+            const srs = srsMap.get(v.id);
+            return {
+              id: v.id,
+              courseId: v.courseId,
+              lessonId: v.lessonId,
+              term: v.term,
+              translation: v.translation,
+              phonetic: v.phonetic,
+              partOfSpeech: v.partOfSpeech,
+              exampleSentence: v.exampleSentence,
+              exampleTranslation: v.exampleTranslation,
+              audioLang: v.audioLang,
+              srsState: srs ? mapSrsState(srs) : null,
+              knownStatus: computeKnownStatus(
+                srs,
+                completedLessonsSet.has(lesson.id)
+              ),
+            };
+          }),
           exercises: lesson.exercises.map((ex) => ({
             id: ex.id,
             order: ex.order,
@@ -575,6 +675,7 @@ export async function importCourseToDb(
           estimatedMinutes: lesson.estimatedMinutes,
           xpReward: lesson.xpReward,
           cefrLevel: lesson.cefrLevel,
+          teachingJson: JSON.stringify(lesson.teachingPages ?? []),
         },
         create: {
           id: lesson.id,
@@ -586,6 +687,7 @@ export async function importCourseToDb(
           estimatedMinutes: lesson.estimatedMinutes,
           xpReward: lesson.xpReward,
           cefrLevel: lesson.cefrLevel,
+          teachingJson: JSON.stringify(lesson.teachingPages ?? []),
         },
       });
 

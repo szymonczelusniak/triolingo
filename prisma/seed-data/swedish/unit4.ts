@@ -17,6 +17,34 @@ export const swedishUnit4: SeedUnit = {
       theme: 'Business',
       estimatedMinutes: 11,
       xpReward: 30,
+      lessonGuide: {
+        title: 'Professions in Swedish: Drop "En / Ett"!',
+        paragraphs: [
+          'When stating your profession, nationality, or role after "är" (am/is) or "jobbar som" (work as), Swedish OMITS the indefinite article "en/ett". Say "Jag är lärare" (I am a teacher) or "Jag jobbar som ingenjör" (I work as an engineer).',
+          'You only add "en/ett" back if you include an adjective describing the person: "Hon är en duktig läkare" (She is a skilled doctor). Key workplace nouns: ett kontor (an office) and en kollega (a colleague).',
+        ],
+        contrastPair: {
+          title: 'Bare Profession vs. Profession with Adjective',
+          left: {
+            sentence: 'Jag är lärare.',
+            explanation: 'No adjective -> NO "en" before the profession!',
+          },
+          right: {
+            sentence: 'Jag är en glad lärare.',
+            explanation: 'With an adjective ("glad"), bring back "en".',
+          },
+        },
+        table: {
+          caption: 'Work & Professions Vocabulary',
+          headers: ['Swedish', 'English', 'Swedish', 'English'],
+          rows: [
+            ['lärare', 'teacher', 'ett kontor', 'an office'],
+            ['läkare', 'doctor', 'en kollega', 'a colleague'],
+            ['ingenjör', 'engineer', 'jobbar som', 'work as'],
+          ],
+        },
+        tip: 'Notice "jobbar" (everyday) and "arbetar" (slightly more formal) both mean "work".',
+      },
       grammar: {
         title: 'Omit "En/Ett" Before Professions!',
         summary: 'Say "Jag är ingenjör" or "Hon är läkare"—NOT "Jag är en ingenjör".',
@@ -95,6 +123,35 @@ export const swedishUnit4: SeedUnit = {
       theme: 'Culture',
       estimatedMinutes: 11,
       xpReward: 30,
+      lessonGuide: {
+        title: 'Talking About Hobbies with "Gillar att..."',
+        paragraphs: [
+          'To say what you like doing in your free time ("på fritiden"), use "Jag gillar att + infinitive" or "Jag tycker om att + infinitive". Unlike modal verbs (kan/vill/måste), preference verbs KEEP "att" before the second verb!',
+          'Common hobby phrases include: "att resa" (to travel), "att läsa" (to read), "att träna" (to work out), "att spela gitarr" (to play guitar), and "att lyssna på musik" (to listen to music).',
+        ],
+        contrastPair: {
+          title: 'Modal Verb (No "att") vs. Preference Verb (Keep "att")',
+          left: {
+            sentence: 'Jag vill resa.',
+            explanation: 'Modal "vill" skips "att".',
+          },
+          right: {
+            sentence: 'Jag gillar att resa.',
+            explanation: 'Regular verb "gillar" keeps "att" before "resa"!',
+          },
+        },
+        table: {
+          caption: 'Free-Time Activities',
+          headers: ['Swedish', 'English', 'Example'],
+          rows: [
+            ['fritid (på fritiden)', 'free time (in free time)', 'Vad gör du på fritiden?'],
+            ['träna', 'work out / train', 'Hon tränar tre gånger i veckan.'],
+            ['lyssna på', 'listen to', 'Jag tycker om att lyssna på poddar.'],
+            ['resa / spela gitarr', 'travel / play guitar', 'Jag gillar att resa.'],
+          ],
+        },
+        tip: 'Remember "lyssna på" always pairs with the preposition "på" (listen ON/to music).',
+      },
       grammar: {
         title: '"Gillar att + Infinitive" / "Tycker om att + Infinitive"',
         summary: 'Use "att" before an infinitive after regular verbs like "gillar" and "älskar".',
@@ -173,6 +230,35 @@ export const swedishUnit4: SeedUnit = {
       theme: 'Everyday',
       estimatedMinutes: 12,
       xpReward: 30,
+      lessonGuide: {
+        title: 'Sentence Adverbs: Always After the Verb (Just Like "Inte"!)',
+        paragraphs: [
+          'Frequency adverbs—alltid (always), ofta (often), ibland (sometimes), and aldrig (never)—are "sentence adverbs" (satsadverbial). In a standard subject-first main clause, they go directly AFTER the conjugated verb, in the exact same slot as "inte"!',
+          'Say "Jag dricker alltid te" (NOT "Jag alltid dricker te"). Note that "ibland" can also be placed in slot 1 for emphasis, triggering V2 inversion: "Ibland går vi på bio."',
+        ],
+        contrastPair: {
+          title: 'English vs. Swedish Adverb Placement',
+          left: {
+            sentence: 'Jag dricker alltid kaffe.',
+            explanation: 'Verb ("dricker") comes BEFORE "alltid" in Swedish!',
+          },
+          right: {
+            sentence: 'Ibland går vi på bio.',
+            explanation: 'If "Ibland" starts the sentence, V2 keeps "går" in slot 2.',
+          },
+        },
+        table: {
+          caption: 'Frequency Adverbs & Word Order',
+          headers: ['Slot 1', 'Slot 2 (Verb)', 'Adverb', 'Rest', 'English'],
+          rows: [
+            ['Jag', 'tar', 'alltid', 'bussen.', 'I always take the bus.'],
+            ['Vi', 'äter', 'ofta', 'lunch klockan tolv.', 'We often eat lunch at twelve.'],
+            ['Ibland', 'går', 'vi', 'på bio.', 'Sometimes we go to the cinema.'],
+            ['Jag', 'glömmer', 'aldrig', 'mina nycklar.', 'I never forget my keys.'],
+          ],
+        },
+        tip: 'Whenever you learn a new sentence adverb (inte, alltid, ofta, aldrig, faktiskt), remember: Subject → Verb → Adverb!',
+      },
       grammar: {
         title: 'Sentence Adverbs Go Right After the Verb (Same Spot as "Inte"!)',
         summary: 'alltid (always), ofta (often), ibland (sometimes), sällan (rarely), aldrig (never) follow the verb.',
@@ -251,6 +337,35 @@ export const swedishUnit4: SeedUnit = {
       theme: 'Culture',
       estimatedMinutes: 12,
       xpReward: 35,
+      lessonGuide: {
+        title: 'Expressing Future Plans with "Ska + Infinitive"',
+        paragraphs: [
+          'To talk about what you are going to do tomorrow ("i morgon") or this weekend ("i helgen"), use the modal verb "ska" + the bare infinitive (without "att"): "Jag ska träffa min syster."',
+          'Because "ska" is a modal verb, it takes slot 2 while the second verb goes after the subject/adverb: "Vad ska du göra i helgen?" and "I kväll ska vi äta middag."',
+        ],
+        contrastPair: {
+          title: 'Present Action vs. Planned Future ("Ska")',
+          left: {
+            sentence: 'Vi äter middag nu.',
+            explanation: 'Present tense: eating dinner right now.',
+          },
+          right: {
+            sentence: 'I kväll ska vi äta middag.',
+            explanation: '"ska" + infinitive "äta" expresses a plan for tonight.',
+          },
+        },
+        table: {
+          caption: 'Planning Ahead with "Ska"',
+          headers: ['Swedish', 'Pronunciation', 'English'],
+          rows: [
+            ['ska + infinitive', '/skɑː/', 'am/are going to ...'],
+            ['i morgon', '/iː ˈmɔrːɔn/', 'tomorrow'],
+            ['i helgen', '/iː ˈhɛlːjɛn/', 'this weekend'],
+            ['i kväll', '/iː kvɛlː/', 'tonight / this evening'],
+          ],
+        },
+        tip: 'Remember: use "ska" for intentional future plans, and "vill" only when you mean "want to"!',
+      },
       grammar: {
         title: 'Future Plans with "Ska + Infinitive"',
         summary: 'Use "ska" (am/are going to) + bare infinitive for planned actions.',
@@ -327,6 +442,34 @@ export const swedishUnit4: SeedUnit = {
       theme: 'Business',
       estimatedMinutes: 12,
       xpReward: 30,
+      lessonGuide: {
+        title: 'Scheduling Dates, Appointments & Birthdays',
+        paragraphs: [
+          'Just like weekdays and languages, Swedish months (januari, februari, mars, april, maj...) are ALWAYS lowercase. Key calendar units are: en vecka (a week), en månad (a month), ett år (a year), and en tid (a time / appointment).',
+          'To schedule a meeting or dentist visit, use "boka en tid" (book an appointment) with "nästa vecka" (next week). And to celebrate a friend’s birthday ("födelsedag"), say "Grattis på födelsedagen!" (Happy birthday!).',
+        ],
+        contrastPair: {
+          title: 'Booking vs. Celebrating',
+          left: {
+            sentence: 'Kan jag boka en tid nästa vecka?',
+            explanation: 'Polite phrase for scheduling at a clinic, salon, or office.',
+          },
+          right: {
+            sentence: 'Grattis på födelsedagen!',
+            explanation: 'Warm birthday greeting ("Congratulations on the birthday!").',
+          },
+        },
+        table: {
+          caption: 'Calendar & Appointment Vocabulary',
+          headers: ['Swedish', 'English', 'Swedish', 'English'],
+          rows: [
+            ['en vecka', 'a week', 'nästa vecka', 'next week'],
+            ['en månad', 'a month', 'boka en tid', 'book an appointment'],
+            ['ett år', 'a year', 'en födelsedag', 'a birthday'],
+          ],
+        },
+        tip: 'In Swedish, "tid" means both "time" in general and "an appointment slot" ("Jag har en tid klockan tio").',
+      },
       grammar: {
         title: 'Lowercase Months & "Boka en tid"',
         summary: 'Months (januari, maj, oktober) are lowercase in Swedish; "boka en tid" = book an appointment.',
@@ -405,6 +548,35 @@ export const swedishUnit4: SeedUnit = {
       theme: 'Health',
       estimatedMinutes: 12,
       xpReward: 35,
+      lessonGuide: {
+        title: 'Describing Pain: "Jag har ont i + Definite Noun"',
+        paragraphs: [
+          'To say where something hurts in Swedish, use "Jag har ont i..." followed by the DEFINITE form of the body part (-et or -en), NOT "my": "Jag har ont i huvudet" (literally "I have hurt in THE head" = I have a headache).',
+          'Other essential health phrases: "ont i halsen" (sore throat), "feber" (fever), and the warm get-well wish "Krya på dig!" (Get well soon!).',
+        ],
+        contrastPair: {
+          title: 'English "My" vs. Swedish Definite Body Part',
+          left: {
+            sentence: 'Jag har ont i huvudet.',
+            explanation: 'Uses definite "huvudet" (the head) after "ont i".',
+          },
+          right: {
+            sentence: 'Jag har ont i halsen.',
+            explanation: 'Uses definite "halsen" (the throat) after "ont i".',
+          },
+        },
+        table: {
+          caption: 'Body & Symptom Expressions',
+          headers: ['Swedish', 'Pronunciation', 'English'],
+          rows: [
+            ['ont i huvudet', '/ʊnːt iː ˈhʉːvɵdɛt/', 'headache'],
+            ['ont i halsen', '/ʊnːt iː ˈhalːsɛn/', 'sore throat'],
+            ['feber', '/ˈfeːbɛr/', 'fever'],
+            ['Krya på dig!', '/ˈkryːa poː dɛj/', 'Get well soon!'],
+          ],
+        },
+        tip: 'Notice "krya på dig" literally encourages someone to "heal up on yourself"—use it whenever a friend feels unwell.',
+      },
       grammar: {
         title: '"Har ont i + Definite Body Part"',
         summary: 'Say "Jag har ont i huvudet" (my head hurts)—use THE head, not "my head"!',
@@ -478,6 +650,35 @@ export const swedishUnit4: SeedUnit = {
       theme: 'Health',
       estimatedMinutes: 11,
       xpReward: 30,
+      lessonGuide: {
+        title: 'Visiting a Swedish Pharmacy (Apoteket)',
+        paragraphs: [
+          'At a Swedish pharmacy ("apotek", definite "apoteket"), pharmacists speak helpful, clear Swedish. To ask for medicine ("medicin") for a specific symptom, use the preposition "mot" (against): "Har ni något mot huvudvärk?" (Do you have anything for a headache?) or "mot förkylning" (for a cold).',
+          'To explain that you caught a cold, say "Jag är förkyld" (I have a cold). Notice "förkyld" is an adjective in Swedish!',
+        ],
+        contrastPair: {
+          title: 'Preposition "Mot" for Remedies',
+          left: {
+            sentence: 'Har ni något mot förkylning?',
+            explanation: '"mot" means "against/for" when asking for remedies.',
+          },
+          right: {
+            sentence: 'Jag behöver medicin mot huvudvärk.',
+            explanation: 'Links the remedy directly to the symptom ("huvudvärk" = headache).',
+          },
+        },
+        table: {
+          caption: 'At the Pharmacy',
+          headers: ['Swedish', 'Pronunciation', 'English'],
+          rows: [
+            ['ett apotek / apoteket', '/apʊˈteːk/', 'a pharmacy / the pharmacy'],
+            ['medicin', '/mɛdɪˈsiːn/', 'medicine'],
+            ['förkyld', '/fœˈʂʏlːd/', 'having a cold'],
+            ['mot huvudvärk', '/muːt ˈhʉːvɵdˌværːk/', 'for a headache'],
+          ],
+        },
+        tip: 'Remember "k" before "y" is soft in Swedish—so "förkyld" sounds like "fur-shyld" (/fœˈʂʏlːd/)!',
+      },
       grammar: {
         title: 'Asking for Help at a Pharmacy',
         summary: 'Use "Har ni något mot...?" (Do you have something against/for...?).',
@@ -550,6 +751,35 @@ export const swedishUnit4: SeedUnit = {
       theme: 'Everyday',
       estimatedMinutes: 11,
       xpReward: 30,
+      lessonGuide: {
+        title: 'Phone Calls & Messaging in Sweden',
+        paragraphs: [
+          'Core communication verbs in Swedish are "ringer" (call: "Jag ringer dig senare") and "skickar ett meddelande" (send a message). Notice "ett samtal" is a phone call, so "Tack för samtalet!" means "Thanks for the call!".',
+          'When wrapping up a call or chat, Swedes warmly say "Vi hörs senare!" (literally "We hear each other later!" = Talk to you later!).',
+        ],
+        contrastPair: {
+          title: 'Calling Now vs. Signing Off',
+          left: {
+            sentence: 'Kan jag ringa dig i morgon?',
+            explanation: 'Modal "Kan" + infinitive "ringa" ("Can I call you tomorrow?").',
+          },
+          right: {
+            sentence: 'Tack för samtalet, vi hörs senare!',
+            explanation: 'Natural phone sign-off ("Thanks for the call, talk later!").',
+          },
+        },
+        table: {
+          caption: 'Phone & Texting Essentials',
+          headers: ['Swedish', 'English', 'Example'],
+          rows: [
+            ['ringer (att ringa)', 'call / ring', 'Jag ringer dig senare.'],
+            ['ett meddelande', 'a message', 'Tack för ditt meddelande!'],
+            ['senare', 'later', 'Vi pratar mer senare.'],
+            ['vi hörs', 'talk to you soon', 'Vi hörs i morgon!'],
+          ],
+        },
+        tip: 'Notice "dig" (you, object form) is spelled d-i-g but pronounced "dej" (/dɛj/)!',
+      },
       grammar: {
         title: '"Ringer till" vs. "Skickar ett sms"',
         summary: 'Use "ringer" (call), "svarar" (answer), and "skickar ett meddelande" (send a message).',
@@ -625,6 +855,35 @@ export const swedishUnit4: SeedUnit = {
       theme: 'Everyday',
       estimatedMinutes: 11,
       xpReward: 30,
+      lessonGuide: {
+        title: 'Expressing Physical & Emotional States with "Är"',
+        paragraphs: [
+          'Unlike Spanish ("tengo hambre") or French, Swedish expresses hunger, thirst, fatigue, and happiness with the verb "är" (am/is/are) + an adjective: "Jag är hungrig" (I am hungry), "Jag är törstig" (I am thirsty), "Jag är trött" (I am tired), "Jag är glad" (I am happy).',
+          'You can intensify any adjective in everyday speech by attaching "jätte-" to the front: "jättetrött" (super tired), "jätteglad" (super happy).',
+        ],
+        contrastPair: {
+          title: 'Swedish "Är" vs. "Har"',
+          left: {
+            sentence: 'Jag är hungrig och trött.',
+            explanation: 'Physical states use "är" + adjective in Swedish.',
+          },
+          right: {
+            sentence: 'Jag har ont i huvudet.',
+            explanation: 'Only pain ("ont") uses "har" in Swedish!',
+          },
+        },
+        table: {
+          caption: 'Feelings & Physical States',
+          headers: ['Swedish', 'Pronunciation', 'English'],
+          rows: [
+            ['hungrig', '/ˈhɵŋːrɪɡ/', 'hungry'],
+            ['törstig', '/ˈtœʂːtɪɡ/', 'thirsty'],
+            ['trött', '/trœtː/', 'tired'],
+            ['glad', '/ɡlɑːd/', 'happy / glad'],
+          ],
+        },
+        tip: 'Note the spelling of "jättetrött"—putting "jätte-" directly onto "trött" forms a single compound word!',
+      },
       grammar: {
         title: '"Jag är hungrig / trött" (Use "Är", Not "Har"!)',
         summary: 'Unlike Spanish ("tengo hambre"), Swedish uses "Jag är hungrig / törstig / trött".',
@@ -699,6 +958,35 @@ export const swedishUnit4: SeedUnit = {
       theme: 'Business',
       estimatedMinutes: 14,
       xpReward: 40,
+      lessonGuide: {
+        title: 'Unit 4 Synthesis: Rescheduling Plans Politely',
+        paragraphs: [
+          'Before starting the Unit 4 Checkpoint, review three essential conversational words: "ledig" (free / off work), "tyvärr" (unfortunately), and "vi hörs" (talk to you soon).',
+          'In the checkpoint dialogue, you will combine health vocabulary ("förkyld", "ont i halsen"), polite declining ("Tyvärr inte i dag"), and future planning with "ska" ("Vi ska träffas nästa vecka i stället").',
+        ],
+        contrastPair: {
+          title: 'Available vs. Declining Politely',
+          left: {
+            sentence: 'Är du ledig på lördag?',
+            explanation: '"ledig" asks whether someone is free / off work.',
+          },
+          right: {
+            sentence: 'Tyvärr är jag förkyld i dag.',
+            explanation: '"Tyvärr" softens bad news ("Unfortunately...").',
+          },
+        },
+        table: {
+          caption: 'Unit 4 Checkpoint Expressions',
+          headers: ['Swedish', 'Pronunciation', 'English'],
+          rows: [
+            ['ledig', '/ˈleːdɪɡ/', 'free / available'],
+            ['tyvärr', '/tʏˈværː/', 'unfortunately'],
+            ['vi hörs', '/viː høːʂ/', 'talk to you soon'],
+            ['i stället', '/iː ˈstɛlːɛt/', 'instead'],
+          ],
+        },
+        tip: 'Notice V2 inversion when starting with "Tyvärr": "Tyvärr är jag förkyld" (verb "är" in slot 2!).',
+      },
       grammar: {
         title: 'A1.4 Fluency Check',
         summary: 'Combine professions, frequency adverbs, "ska" future plans, and health phrases.',

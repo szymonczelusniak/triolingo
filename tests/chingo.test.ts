@@ -4,6 +4,7 @@ import { generateChingoOpening, generateChingoReply } from '../server/src/chingo
 describe('Chingo Dynamic Gemini 3.5 Flash Lite Engine', () => {
   const originalKey = process.env.GEMINI_API_KEY;
   const originalModel = process.env.GEMINI_MODEL;
+  const originalTestGemini = process.env.CHINGO_TEST_GEMINI;
 
   afterEach(() => {
     vi.restoreAllMocks();
@@ -11,11 +12,14 @@ describe('Chingo Dynamic Gemini 3.5 Flash Lite Engine', () => {
     else process.env.GEMINI_API_KEY = originalKey;
     if (originalModel === undefined) delete process.env.GEMINI_MODEL;
     else process.env.GEMINI_MODEL = originalModel;
+    if (originalTestGemini === undefined) delete process.env.CHINGO_TEST_GEMINI;
+    else process.env.CHINGO_TEST_GEMINI = originalTestGemini;
   });
 
   it('calls gemini-3.5-flash-lite with full multi-turn history and any target language', async () => {
     process.env.GEMINI_API_KEY = 'test-key';
     process.env.GEMINI_MODEL = 'gemini-3.5-flash-lite';
+    process.env.CHINGO_TEST_GEMINI = 'true';
 
     const fetchMock = vi.fn().mockResolvedValue({
       ok: true,
@@ -75,6 +79,7 @@ describe('Chingo Dynamic Gemini 3.5 Flash Lite Engine', () => {
   it('generates dynamic openings via Gemini 3.5 Flash Lite for any imported language', async () => {
     process.env.GEMINI_API_KEY = 'test-key';
     process.env.GEMINI_MODEL = 'gemini-3.5-flash-lite';
+    process.env.CHINGO_TEST_GEMINI = 'true';
 
     vi.stubGlobal(
       'fetch',

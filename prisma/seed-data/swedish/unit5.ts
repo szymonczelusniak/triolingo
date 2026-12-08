@@ -17,6 +17,36 @@ export const swedishUnit5: SeedUnit = {
       theme: 'Everyday',
       estimatedMinutes: 12,
       xpReward: 35,
+      lessonGuide: {
+        title: 'Talking About Yesterday with Irregular Past Verbs',
+        paragraphs: [
+          'To tell simple stories about the past ("i går" = yesterday), learn five high-frequency irregular past-tense (preteritum) verbs: är → var (was/were), har → hade (had), går → gick (went/walked), äter → åt (ate), and ser → såg (saw).',
+          'Just like the present tense, Swedish past tense NEVER conjugates by person! "Jag var", "du var", "vi var", and "de var" all use the exact same form. Remember V2 inversion when starting with "I går": "I går var vi på museet."',
+        ],
+        contrastPair: {
+          title: 'Present ("Today") vs. Past ("Yesterday")',
+          left: {
+            sentence: 'I dag är jag på kaféet.',
+            explanation: 'Present tense "är" with "I dag".',
+          },
+          right: {
+            sentence: 'I går var jag på museet.',
+            explanation: 'Past tense "var" with "I går" (verb still stays in slot 2!).',
+          },
+        },
+        table: {
+          caption: 'Core Present → Past Verbs',
+          headers: ['Present', 'Past (Preteritum)', 'English'],
+          rows: [
+            ['är', 'var', 'was / were'],
+            ['har', 'hade', 'had'],
+            ['går', 'gick', 'went / walked'],
+            ['äter', 'åt', 'ate'],
+            ['ser', 'såg', 'saw'],
+          ],
+        },
+        tip: 'Note that "var" also means "where" at the start of a question ("Var ligger...?"), whereas in slot 2 it means "was/were" ("Jag var där").',
+      },
       grammar: {
         title: 'Most Common A1 Past Verbs (Preteritum)',
         summary: 'är → var (was/were), har → hade (had), går → gick (went), äter → åt (ate), ser → såg (saw).',
@@ -91,6 +121,35 @@ export const swedishUnit5: SeedUnit = {
       theme: 'Culture',
       estimatedMinutes: 12,
       xpReward: 35,
+      lessonGuide: {
+        title: 'Regular Past Verbs (-de & -te) + "Förra veckan"',
+        paragraphs: [
+          'Most regular Swedish verbs form the past tense by adding -de to the stem: jobbar → jobbade (worked), pratar → pratade (talked), träffar → träffade (met), bor → bodde (lived).',
+          'When the verb stem ends in a voiceless consonant (k, p, t, s), the ending sharpens from -de to -te for easier pronunciation: köper → köpte (bought), läser → läste (read), besöker → besökte (visited). Pair these with "förra veckan" (last week)!',
+        ],
+        contrastPair: {
+          title: 'Voiced (-de) vs. Voiceless (-te)',
+          left: {
+            sentence: 'I går träffade jag min bror.',
+            explanation: 'Stem "träffa-" takes "-de" → träffade.',
+          },
+          right: {
+            sentence: 'Förra veckan köpte jag en jacka.',
+            explanation: 'Stem "köp-" ends in -p, so it takes "-te" → köpte.',
+          },
+        },
+        table: {
+          caption: 'Regular Past-Tense Patterns',
+          headers: ['Present', 'Past', 'English'],
+          rows: [
+            ['jobbar', 'jobbade', 'worked'],
+            ['träffar', 'träffade', 'met'],
+            ['köper', 'köpte', 'bought'],
+            ['besöker', 'besökte', 'visited'],
+          ],
+        },
+        tip: 'Compare "förra veckan" (last week) with "nästa vecka" (next week) from Unit 4!',
+      },
       grammar: {
         title: 'Regular Past Endings: -de & -te',
         summary: 'Many verbs add -de (pratade, jobbade, bodde) or -te after voiceless consonants k/p/t/s (köpte, läste).',
@@ -168,6 +227,35 @@ export const swedishUnit5: SeedUnit = {
       theme: 'Travel',
       estimatedMinutes: 12,
       xpReward: 35,
+      lessonGuide: {
+        title: 'Hotel Check-In & Confirming Your Booking',
+        paragraphs: [
+          'At a Swedish hotel reception ("incheckning"), confirm your reservation with "Jag har bokat ett rum i mitt namn" (I have booked a room under my name). Remember "ett hotellrum" (hotel room) is an ett-word—and its plural is also "rum" ("två rum")!',
+          'To ask whether breakfast or Wi-Fi is part of the price, ask "Ingår frukost?" (Is breakfast included?). When the receptionist hands you the key, they say "Här är nyckeln till ditt rum" (Here is the key to your room).',
+        ],
+        contrastPair: {
+          title: 'Indefinite "Ett rum" vs. Definite "Rummet"',
+          left: {
+            sentence: 'Jag har bokat ett hotellrum för två nätter.',
+            explanation: 'Indefinite "ett hotellrum" when stating you booked a room.',
+          },
+          right: {
+            sentence: 'Här är nyckeln till rummet.',
+            explanation: 'Definite "nyckeln" (the key) and "rummet" (the room) refer to your specific room.',
+          },
+        },
+        table: {
+          caption: 'Hotel Check-In Vocabulary',
+          headers: ['Swedish', 'English', 'Example'],
+          rows: [
+            ['ett (hotell)rum', 'a (hotel) room', 'Jag har bokat ett rum.'],
+            ['nyckeln', 'the key', 'Här är nyckeln till ditt rum.'],
+            ['ingår', 'is included', 'Ingår frukost i priset?'],
+            ['två nätter', 'two nights', 'Vi stannar två nätter.'],
+          ],
+        },
+        tip: 'Notice "en natt" (one night) has an umlaut shift in plural: "två nätter" (two nights)!',
+      },
       grammar: {
         title: 'Hotel Essentials in Swedish',
         summary: '"Jag har bokat ett rum" (I have booked a room) + "Ingår frukost?" (Is breakfast included?).',
@@ -246,6 +334,35 @@ export const swedishUnit5: SeedUnit = {
       theme: 'Culture',
       estimatedMinutes: 12,
       xpReward: 35,
+      lessonGuide: {
+        title: 'Three Pillars of Swedish Culture',
+        paragraphs: [
+          'Language and culture go hand in hand. "Lagom" means "just the right amount—neither too much nor too little" (e.g., "Kaffet är lagom varmt"). "Midsommar" is Sweden’s beloved June celebration with strawberries ("jordgubbar") and dancing.',
+          '"Allemansrätten" (the Right to Roam) is protected by Swedish law, allowing everyone to hike, pick berries, and camp responsibly in the forest ("skogen") as long as you leave nature untouched.',
+        ],
+        contrastPair: {
+          title: 'Using "Lagom" in Everyday Speech',
+          left: {
+            sentence: 'Vattnet är alldeles för varmt.',
+            explanation: '"för varmt" = too hot.',
+          },
+          right: {
+            sentence: 'Vattnet är alldeles lagom varmt.',
+            explanation: '"lagom varmt" = just the right temperature!',
+          },
+        },
+        table: {
+          caption: 'Swedish Cultural Keywords',
+          headers: ['Swedish', 'Pronunciation', 'Meaning'],
+          rows: [
+            ['lagom', '/ˈlɑːɡɔm/', 'just right / in moderation'],
+            ['midsommar', '/ˈmɪdːˌsɔmːar/', 'Midsummer celebration'],
+            ['allemansrätten', '/ˈalːɛmansˌrɛtːɛn/', 'right to roam in nature'],
+            ['skogen', '/ˈskuːɡɛn/', 'the forest'],
+          ],
+        },
+        tip: 'Notice "sk-" before "o" stays a hard /sk/ sound in "skogen" (/ˈskuːɡɛn/), unlike before e/i/y/ä/ö!',
+      },
       grammar: {
         title: 'Understanding "Lagom"',
         summary: '"Lagom" means "just the right amount—not too much, not too little".',
@@ -324,6 +441,35 @@ export const swedishUnit5: SeedUnit = {
       theme: 'Shopping',
       estimatedMinutes: 12,
       xpReward: 35,
+      lessonGuide: {
+        title: 'Comparing Two Things with "-are ... än"',
+        paragraphs: [
+          'To compare two things in Swedish, add "-are" to most adjectives followed by "än" (than): billig → billigare än (cheaper than), snabb → snabbare än (faster than), dyr → dyrare än (more expensive than).',
+          'Two super-important irregular comparatives you must memorize: bra → bättre än (better than) and stor → större än (bigger than). Unlike base adjectives, comparatives in "-are/-re" NEVER change for en/ett/plural!',
+        ],
+        contrastPair: {
+          title: 'Regular (-are) vs. Irregular Comparative',
+          left: {
+            sentence: 'Tåget är snabbare än bussen.',
+            explanation: 'Regular: "snabb" + "-are" + "än".',
+          },
+          right: {
+            sentence: 'Stockholm är större än Malmö.',
+            explanation: 'Irregular: "stor" shifts vowel to "större" + "än".',
+          },
+        },
+        table: {
+          caption: 'Key A1 Comparatives',
+          headers: ['Base Adjective', 'Comparative (+ än)', 'English'],
+          rows: [
+            ['bra', 'bättre än', 'better than'],
+            ['stor', 'större än', 'bigger than'],
+            ['billig', 'billigare än', 'cheaper than'],
+            ['snabb', 'snabbare än', 'faster than'],
+          ],
+        },
+        tip: 'Good news: you never have to worry about -t or -a endings on comparatives—"bättre" and "snabbare" stay the same for all nouns!',
+      },
       grammar: {
         title: 'Comparing with "-are ... än" & Irregulars',
         summary: 'Most adjectives add -are + än (billigare än = cheaper than). Key irregulars: bra → bättre (better), stor → större (bigger).',
@@ -398,6 +544,34 @@ export const swedishUnit5: SeedUnit = {
       theme: 'Culture',
       estimatedMinutes: 12,
       xpReward: 35,
+      lessonGuide: {
+        title: 'Giving Opinions: "Tycker" vs. "Tror"',
+        paragraphs: [
+          'English uses "think" for both opinions and guesses, whereas Swedish separates them strictly: use "tycker" for personal opinions/tastes ("Jag tycker att svenska är kul"), and "tror" for beliefs or guesses about facts ("Jag tror att tåget kommer nu").',
+          'To agree with someone, say "Jag håller med dig!" (I agree with you!). To explain why, connect clauses with "därför att" (because).',
+        ],
+        contrastPair: {
+          title: 'Opinion ("Tycker") vs. Guess ("Tror")',
+          left: {
+            sentence: 'Jag tycker att fika är bäst.',
+            explanation: 'Personal value judgment/opinion -> use "tycker".',
+          },
+          right: {
+            sentence: 'Jag tror att kaféet öppnar klockan åtta.',
+            explanation: 'Factual guess/belief -> use "tror".',
+          },
+        },
+        table: {
+          caption: 'Opinion & Agreement Phrases',
+          headers: ['Swedish', 'English', 'Example'],
+          rows: [
+            ['Jag tycker att...', 'I think that (opinion)', 'Jag tycker att svenska är kul.'],
+            ['Jag håller med (dig)', 'I agree (with you)', 'Jag håller helt med dig!'],
+            ['därför att', 'because', 'Därför att sommaren är ljus.'],
+          ],
+        },
+        tip: 'Notice "tycker" without "om" means "think/opine", while "tycker om" means "like"!',
+      },
       grammar: {
         title: 'Tycker (Opinion) vs. Tror (Fact/Guess) vs. Tänker (Thinking)',
         summary: 'Swedish splits English "think" into 3 verbs: tycker (opinion), tror (belief/guess), tänker (pondering).',
@@ -474,6 +648,35 @@ export const swedishUnit5: SeedUnit = {
       theme: 'Culture',
       estimatedMinutes: 11,
       xpReward: 35,
+      lessonGuide: {
+        title: 'Invitations: "Vill du följa med?" & "Jättegärna!"',
+        paragraphs: [
+          'To invite someone to join an activity, ask "Vill du följa med?" (Do you want to come along?). To accept enthusiastically, reply "Ja, gärna!" (Yes, gladly!) or "Ja, jättegärna!" (Yes, I would love to!).',
+          'If you cannot make it, soften the refusal with "Kanske en annan gång!" (Maybe another time!) or "Tyvärr kan jag inte i dag."',
+        ],
+        contrastPair: {
+          title: 'Accepting vs. Suggesting Another Time',
+          left: {
+            sentence: 'Ja, jättegärna! Vilken tid ses vi?',
+            explanation: '"jättegärna" shows warm enthusiasm.',
+          },
+          right: {
+            sentence: 'Tyvärr inte i dag, kanske en annan gång!',
+            explanation: '"kanske en annan gång" declines politely.',
+          },
+        },
+        table: {
+          caption: 'Social Invitation Phrases',
+          headers: ['Swedish', 'Pronunciation', 'English'],
+          rows: [
+            ['följa med', '/ˈfœlːja meːd/', 'come along / join'],
+            ['gärna / jättegärna', '/ˈjæːɳa/', 'gladly / with pleasure'],
+            ['kanske', '/ˈkanːɧɛ/', 'maybe / perhaps'],
+            ['en annan gång', '/ɛn ˈanːan ɡɔŋː/', 'another time'],
+          ],
+        },
+        tip: 'Remember "g" before "ä" in "gärna" is pronounced like a soft "y": /ˈjæːɳa/!',
+      },
       grammar: {
         title: 'Warm Invitations with "Vill du följa med?"',
         summary: '"Vill du följa med?" (Do you want to come along?) and "Gärna!" (Gladly!).',
@@ -548,6 +751,35 @@ export const swedishUnit5: SeedUnit = {
       theme: 'Travel',
       estimatedMinutes: 12,
       xpReward: 35,
+      lessonGuide: {
+        title: 'Solving Problems & Present Perfect ("Har tappat")',
+        paragraphs: [
+          'When something goes wrong—like losing your key or phone—use "har + supine verb" (just like English "have lost"): "Jag har tappat min nyckel" (I have lost my key) or "Jag har tappat min biljett" (I have lost my ticket).',
+          'To ask for assistance, say "Kan du hjälpa mig, tack?" (Can you help me, please?). When someone reassures you, they say "Lugn, inget problem!" (Relax, no problem!).',
+        ],
+        contrastPair: {
+          title: 'Asking for Help vs. Reassuring',
+          left: {
+            sentence: 'Åh nej, jag har tappat min nyckel!',
+            explanation: '"har tappat" describes a recent loss affecting the present.',
+          },
+          right: {
+            sentence: 'Lugn, inget problem!',
+            explanation: '"Lugn" = calm/relax; "inget problem" = no problem.',
+          },
+        },
+        table: {
+          caption: 'Problem-Solving Phrases',
+          headers: ['Swedish', 'Pronunciation', 'English'],
+          rows: [
+            ['hjälp / hjälpa', '/jɛlːp / ˈjɛlːpa/', 'help / to help'],
+            ['har tappat', '/hɑːr ˈtapːat/', 'have lost / dropped'],
+            ['inget problem', '/ˈɪŋːɛt prʊˈbleːm/', 'no problem'],
+            ['lugn', '/lɵŋːn/', 'calm / relax'],
+          ],
+        },
+        tip: 'Note the silent "h" in "hjälpa" (/ˈjɛlːpa/)—just like "h" is silent before "j" in "hjärta"!',
+      },
       grammar: {
         title: 'Asking for Help Calmly: "Jag har tappat..."',
         summary: '"Jag har tappat min..." (I have lost my...) and "Kan någon hjälpa mig?" (Can someone help me?).',
@@ -619,6 +851,35 @@ export const swedishUnit5: SeedUnit = {
       theme: 'Culture',
       estimatedMinutes: 11,
       xpReward: 35,
+      lessonGuide: {
+        title: 'Conversational Glue: Faktiskt, Precis & Verkligen',
+        paragraphs: [
+          'Small reaction words make your Swedish immediately sound natural: "Precis!" (Exactly!), "Verkligen?" (Really?), "Vad spännande!" (How exciting!), and "Faktiskt" (Actually).',
+          'Remember that "faktiskt" is a sentence adverb (just like "inte" and "alltid")—so in a main statement it goes directly AFTER the conjugated verb: "Det är faktiskt ganska lätt" (It is actually quite easy).',
+        ],
+        contrastPair: {
+          title: 'Reacting vs. Modifying a Statement',
+          left: {
+            sentence: 'Verkligen? Vad spännande!',
+            explanation: 'Quick conversational reaction ("Really? How exciting!").',
+          },
+          right: {
+            sentence: 'Det är faktiskt ganska lätt.',
+            explanation: '"faktiskt" sits right after the verb "är".',
+          },
+        },
+        table: {
+          caption: 'Natural Reaction Words',
+          headers: ['Swedish', 'Pronunciation', 'English'],
+          rows: [
+            ['faktiskt', '/ˈfakːtɪst/', 'actually'],
+            ['precis', '/prɛˈsiːs/', 'exactly'],
+            ['verkligen', '/ˈværːklɪɡɛn/', 'really'],
+            ['spännande', '/ˈspɛnːandɛ/', 'exciting'],
+          ],
+        },
+        tip: 'Use "Precis!" whenever you want to nod enthusiastically along with someone in Swedish.',
+      },
       grammar: {
         title: 'Sounding Natural with Reaction Words',
         summary: 'Use "Precis!" (Exactly!), "Faktiskt" (Actually), "Verkligen?" (Really?), and "Jättebra!" (Super good!).',
@@ -692,6 +953,35 @@ export const swedishUnit5: SeedUnit = {
       theme: 'Culture',
       estimatedMinutes: 15,
       xpReward: 45,
+      lessonGuide: {
+        title: 'A1 Graduation: Bringing Everything Together',
+        paragraphs: [
+          'Congratulations—you have reached Lesson 50 of the Swedish A1 pathway! Across Units 1–5 you mastered V2 word order, en/ett and -en/-et definite nouns, plurals, modals, "inte"/adverb placement, "ska" future plans, preteritum past stories, and opinions.',
+          'Before completing your A1 capstone quiz, review three milestone words: "framsteg" (progress), "fortsätta" (to continue), and "stolt" (proud).',
+        ],
+        contrastPair: {
+          title: 'Past Reflection vs. Future Goal',
+          left: {
+            sentence: 'I går var jag på ett mysigt kafé.',
+            explanation: 'Past tense "var" + V2 inversion after "I går".',
+          },
+          right: {
+            sentence: 'Jag vill fortsätta till nivå A2!',
+            explanation: 'Modal "vill" + bare infinitive "fortsätta" (no "att").',
+          },
+        },
+        table: {
+          caption: 'A1 Graduation Vocabulary',
+          headers: ['Swedish', 'Pronunciation', 'English'],
+          rows: [
+            ['framsteg', '/ˈframːsteːɡ/', 'progress'],
+            ['fortsätta', '/ˈfuːʈˌsɛtːa/', 'continue'],
+            ['stolt', '/stɔlːt/', 'proud'],
+            ['Jag tycker att...', '/jɑːɡ ˈtʏkːɛr at/', 'I think that...'],
+          ],
+        },
+        tip: 'Notice "framsteg" is an ett-word with unchanged plural: "ett framsteg", "stora framsteg" (big progress)!',
+      },
       grammar: {
         title: 'Complete A1 Swedish Unlocked — Ready for A2!',
         summary: 'You now master A1.1–A1.5: V2 order, en/ett, -en/-et, plurals, modals, ska future, past verbs, and opinions.',

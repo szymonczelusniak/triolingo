@@ -17,6 +17,35 @@ export const swedishUnit2: SeedUnit = {
       theme: 'Everyday',
       estimatedMinutes: 10,
       xpReward: 25,
+      lessonGuide: {
+        title: 'Present Tense Verbs: Zero Conjugation by Person',
+        paragraphs: [
+          'Good news: Swedish verbs NEVER change based on who is doing the action! Unlike English (I work / he works) or Spanish, Swedish uses the exact same present-tense form for jag, du, han, hon, vi, ni, and de.',
+          'Almost all Swedish present-tense verbs end in -r (usually -ar, -er, or -r): arbetar (work), läser (read), skriver (write), dricker (drink).',
+        ],
+        contrastPair: {
+          title: 'Same Verb for Every Subject',
+          left: {
+            sentence: 'Jag arbetar i Stockholm.',
+            explanation: '1st person singular uses "arbetar".',
+          },
+          right: {
+            sentence: 'Hon och vi arbetar i Stockholm.',
+            explanation: '3rd person singular and plural STILL use "arbetar"!',
+          },
+        },
+        table: {
+          caption: 'Core Present-Tense Verbs in This Lesson',
+          headers: ['Infinitive', 'Present (All Subjects)', 'English'],
+          rows: [
+            ['att arbeta', 'arbetar', 'work / works'],
+            ['att läsa', 'läser', 'read / reads'],
+            ['att skriva', 'skriver', 'write / writes'],
+            ['att dricka', 'dricker', 'drink / drinks'],
+          ],
+        },
+        tip: 'Swedish has NO continuous "-ing" form: "Jag läser" means both "I read" and "I am reading".',
+      },
       grammar: {
         title: 'No Verb Conjugation by Person!',
         summary: 'jag arbetar, du arbetar, vi arbetar, de arbetar—the verb stays identical!',
@@ -95,6 +124,35 @@ export const swedishUnit2: SeedUnit = {
       theme: 'Everyday',
       estimatedMinutes: 11,
       xpReward: 25,
+      lessonGuide: {
+        title: 'Negating Sentences with "Inte"',
+        paragraphs: [
+          'To make a statement negative in Swedish, use "inte" (not). Swedish has no helper verb like English "do/does"—you simply place "inte" directly AFTER the conjugated verb.',
+          'For example, "Jag vet" (I know) becomes "Jag vet inte" (I do not know), and "Jag förstår" (I understand) becomes "Jag förstår inte". In yes/no questions, "inte" follows the subject: "Förstår du inte?"',
+        ],
+        contrastPair: {
+          title: 'Positive vs. Negative Word Order',
+          left: {
+            sentence: 'Jag dricker kaffe.',
+            explanation: 'Positive: Subject + Verb + Object.',
+          },
+          right: {
+            sentence: 'Jag dricker inte kaffe.',
+            explanation: 'Negative: Subject + Verb + inte + Object.',
+          },
+        },
+        table: {
+          caption: 'Placing "Inte" in Main Clauses',
+          headers: ['Subject', 'Verb (Pos 2)', 'Negation', 'Rest', 'English'],
+          rows: [
+            ['Jag', 'vet', 'inte.', '—', 'I do not know.'],
+            ['Jag', 'förstår', 'inte', 'ordet.', 'I do not understand the word.'],
+            ['Jag', 'dricker', 'inte', 'mjölk.', 'I do not drink milk.'],
+            ['Det', 'är', 'inte', 'svårt.', 'It is not difficult.'],
+          ],
+        },
+        tip: 'Never put "inte" BEFORE the verb in a standard statement—"Jag inte vet" is incorrect in main clauses.',
+      },
       grammar: {
         title: 'Negation Placement: Subject + Verb + Inte',
         summary: 'In standard main clauses, "inte" (not) goes directly AFTER the conjugated verb.',
@@ -167,6 +225,36 @@ export const swedishUnit2: SeedUnit = {
       theme: 'Culture',
       estimatedMinutes: 11,
       xpReward: 30,
+      lessonGuide: {
+        title: 'Talking About Your Family & Friends',
+        paragraphs: [
+          'Key family nouns in Swedish are: en familj (a family), mamma (mom), pappa (dad), en bror (a brother), en syster (a sister), en vän (a friend), and ett barn (a child).',
+          'Notice that "ett barn" stays unchanged in the plural ("ett barn", "två barn"). To say where your family lives, combine "Min familj bor i + city" (My family lives in...).',
+        ],
+        contrastPair: {
+          title: 'Singular vs. Unchanged Plural "Barn"',
+          left: {
+            sentence: 'De har ett barn.',
+            explanation: 'Singular neuter: one child.',
+          },
+          right: {
+            sentence: 'De har två barn.',
+            explanation: 'Plural: "barn" does not add an ending!',
+          },
+        },
+        table: {
+          caption: 'Family & Friends Vocabulary',
+          headers: ['Swedish', 'Gender', 'English'],
+          rows: [
+            ['en familj', 'en-word', 'a family'],
+            ['mamma / pappa', 'en-words', 'mom / dad'],
+            ['en bror', 'en-word', 'a brother'],
+            ['en syster', 'en-word', 'a sister'],
+            ['ett barn', 'ett-word', 'a child / children'],
+          ],
+        },
+        tip: 'Note the pronunciation of "familj" (/faˈmɪlj/)—stress falls on the second syllable.',
+      },
       grammar: {
         title: 'Irregular Plurals: Barn & Syskon',
         summary: 'Some family words like "ett barn" (child/children) and "ett syskon" stay unchanged in plural.',
@@ -240,6 +328,33 @@ export const swedishUnit2: SeedUnit = {
       theme: 'Everyday',
       estimatedMinutes: 12,
       xpReward: 30,
+      lessonGuide: {
+        title: 'Matching "My" & "Your" to Noun Gender',
+        paragraphs: [
+          'In Swedish, possessive pronouns ("my", "your") change form to match the gender and number of the noun they describe. Use "min" before an en-word, "mitt" before an ett-word, and "mina" before any plural noun.',
+          'The exact same pattern applies to "your": din (en), ditt (ett), dina (plural). Always check the noun’s gender first: "en nyckel" → "min nyckel"; "ett hus" → "mitt hus"; "nycklar" (plural) → "mina nycklar".',
+        ],
+        contrastPair: {
+          title: 'En-word vs. Ett-word vs. Plural',
+          left: {
+            sentence: 'Här är min nyckel.',
+            explanation: '"nyckel" (key) is an en-word, so "my key" = min nyckel.',
+          },
+          right: {
+            sentence: 'Här är mitt hus och mina nycklar.',
+            explanation: '"hus" is an ett-word (mitt hus), while "nycklar" is plural (mina nycklar).',
+          },
+        },
+        table: {
+          caption: 'Possessive Pronoun Agreement',
+          headers: ['Pronoun', 'En-word (book)', 'Ett-word (house/table)', 'Plural (books)'],
+          rows: [
+            ['my', 'min bok', 'mitt bord / mitt hus', 'mina böcker'],
+            ['your (sg.)', 'din bok', 'ditt bord / ditt hus', 'dina böcker'],
+          ],
+        },
+        tip: 'Think of the "-tt" in "mitt" and "ditt" as matching the "-tt" in "ett"!',
+      },
       grammar: {
         title: 'Min / Mitt / Mina (My) & Din / Ditt / Dina (Your)',
         summary: 'Use "min" for en-words, "mitt" for ett-words, and "mina" for plurals.',
@@ -314,6 +429,35 @@ export const swedishUnit2: SeedUnit = {
       theme: 'Everyday',
       estimatedMinutes: 12,
       xpReward: 30,
+      lessonGuide: {
+        title: 'Definite vs. Indefinite Nouns in Swedish (-en / -et)',
+        paragraphs: [
+          'Just as English uses "a/an" for something general or unfamiliar and "the" for a particular thing you already have in mind, Swedish distinguishes indefinite and definite nouns. The big twist: Swedish glues "the" onto the END of the noun as a suffix!',
+          'En-words attach -en (or -n if ending in a vowel): en bok (a book) → boken (the book); en lägenhet → lägenheten (the apartment). Ett-words attach -et (or -t if ending in a vowel): ett hus (a house) → huset (the house); ett kök → köket (the kitchen); ett bord → bordet (the table).',
+        ],
+        contrastPair: {
+          title: 'Indefinite ("a/an") vs. Definite ("the")',
+          left: {
+            sentence: 'Jag vill ha ett äpple.',
+            explanation: 'I do not see a specific apple—I just feel hungry for any apple.',
+          },
+          right: {
+            sentence: 'Jag vill ha äpplet.',
+            explanation: 'I am choosing the specific apple that I see right in front of me!',
+          },
+        },
+        table: {
+          caption: 'Swedish Definite & Indefinite Forms Side-by-Side',
+          headers: ['Singular Indefinite', 'Singular Definite', 'Plural Indefinite', 'Plural Definite'],
+          rows: [
+            ['en bok (a book)', 'boken (the book)', 'böcker (books)', 'böckerna (the books)'],
+            ['ett hus (a house)', 'huset (the house)', 'hus (houses)', 'husen (the houses)'],
+            ['ett kök (a kitchen)', 'köket (the kitchen)', 'kök (kitchens)', 'köken (the kitchens)'],
+            ['ett äpple (an apple)', 'äpplet (the apple)', 'äpplen (apples)', 'äpplena (the apples)'],
+          ],
+        },
+        tip: 'Notice that when a noun already ends in a vowel like "kaffe" or "äpple", you simply add -t (kaffet, äpplet) instead of -et.',
+      },
       grammar: {
         title: 'Attached Definite Article (-en / -et)',
         summary: 'Instead of putting "the" before a noun, Swedish glues -en (or -n) / -et (or -t) to the end!',
@@ -386,6 +530,35 @@ export const swedishUnit2: SeedUnit = {
       theme: 'Everyday',
       estimatedMinutes: 11,
       xpReward: 30,
+      lessonGuide: {
+        title: 'Rooms, Furniture & "Det finns"',
+        paragraphs: [
+          'To describe what exists in a room or city, Swedish uses the phrase "Det finns..." (There is / There are). Unlike English, "Det finns" never changes between singular and plural!',
+          'In this lesson you learn four core home nouns: ett sovrum (a bedroom), ett kök (a kitchen), ett fönster (a window), and en soffa (a sofa). Combine them with "Det finns": "Det finns två fönster i sovrummet."',
+        ],
+        contrastPair: {
+          title: 'Singular vs. Plural with "Det finns"',
+          left: {
+            sentence: 'Det finns en soffa i vardagsrummet.',
+            explanation: '"There is a sofa..." uses "Det finns".',
+          },
+          right: {
+            sentence: 'Det finns två fönster i sovrummet.',
+            explanation: '"There are two windows..." ALSO uses "Det finns"!',
+          },
+        },
+        table: {
+          caption: 'Home & Furniture Essentials',
+          headers: ['Swedish', 'Definite ("the")', 'English'],
+          rows: [
+            ['ett sovrum', 'sovrummet', 'bedroom / the bedroom'],
+            ['ett kök', 'köket', 'kitchen / the kitchen'],
+            ['ett fönster', 'fönstret', 'window / the window'],
+            ['en soffa', 'soffan', 'sofa / the sofa'],
+          ],
+        },
+        tip: 'Notice "ett fönster" drops the "-e-" before adding "-et": fönstret (the window).',
+      },
       grammar: {
         title: 'There is / There are with "Det finns"',
         summary: 'Use "Det finns..." for both singular "there is" and plural "there are".',
@@ -464,6 +637,35 @@ export const swedishUnit2: SeedUnit = {
       theme: 'Everyday',
       estimatedMinutes: 12,
       xpReward: 30,
+      lessonGuide: {
+        title: 'How Swedish Adjectives Agree with Nouns',
+        paragraphs: [
+          'In Swedish, adjectives change ending to match the noun they describe. With indefinite en-words, use the base form ("en stor kopp", "en ny stol"). With indefinite ett-words, add -t ("ett stort bord", "ett nytt hus").',
+          'With ALL plural nouns (and after definite words), add -a ("två stora bullar"). Notice "ny" (new) doubles its t in the neuter form: ny → nytt! And "liten" (small) is irregular: en liten kopp, ett litet hus.',
+        ],
+        contrastPair: {
+          title: 'En-word vs. Ett-word Adjective Ending',
+          left: {
+            sentence: 'Lägenheten är stor och ljus.',
+            explanation: '"lägenhet" is an en-word, so adjectives stay in base form (stor, ljus).',
+          },
+          right: {
+            sentence: 'Huset är stort och nytt.',
+            explanation: '"hus" is an ett-word, so adjectives add -t (stort, nytt).',
+          },
+        },
+        table: {
+          caption: 'Adjective Agreement Forms',
+          headers: ['Base (en-word)', 'Neuter (ett-word)', 'Plural', 'English'],
+          rows: [
+            ['stor', 'stort', 'stora', 'big / large'],
+            ['liten', 'litet', 'små', 'small / little'],
+            ['ny', 'nytt', 'nya', 'new'],
+            ['billig / dyr', 'billigt / dyrt', 'billiga / dyra', 'cheap / expensive'],
+          ],
+        },
+        tip: 'Watch out for "liten" (small)—its plural form is completely different: "små" (två små katter)!',
+      },
       grammar: {
         title: 'Adjective Endings: Base / -t / -a',
         summary: 'Adjectives take no ending for en-words (stor), -t for ett-words (stort), and -a for plurals/definite (stora).',
@@ -537,6 +739,35 @@ export const swedishUnit2: SeedUnit = {
       theme: 'Shopping',
       estimatedMinutes: 11,
       xpReward: 30,
+      lessonGuide: {
+        title: 'Colors & Saying What You Are Wearing',
+        paragraphs: [
+          'To say what you are wearing in Swedish, use the phrasal verb "har på mig" (literally "have on me"): "Jag har på mig en svart jacka."',
+          'Color adjectives follow the same -t (ett) and -a (plural) agreement rule: röd/rött/röda (red), grön/grönt/gröna (green), blå/blått/blå (blue). Note that "svart" (black) ends in -t already, so it stays "svart" for ett-words too!',
+        ],
+        contrastPair: {
+          title: 'En-word vs. Ett-word Color',
+          left: {
+            sentence: 'Jag har på mig en grön tröja.',
+            explanation: '"tröja" (sweater) is an en-word -> "grön".',
+          },
+          right: {
+            sentence: 'Han äter ett grönt äpple.',
+            explanation: '"äpple" (apple) is an ett-word -> "grönt".',
+          },
+        },
+        table: {
+          caption: 'Colors & Clothing',
+          headers: ['Color (en / ett / pl)', 'English', 'Clothing Noun', 'English'],
+          rows: [
+            ['röd / rött / röda', 'red', 'en jacka', 'a jacket'],
+            ['blå / blått / blå', 'blue', 'en tröja', 'a sweater'],
+            ['grön / grönt / gröna', 'green', 'skor (plural)', 'shoes'],
+            ['svart / svart / svarta', 'black', 'har på mig', 'am wearing'],
+          ],
+        },
+        tip: 'Notice "blå" doubles the t in neuter ("ett blått hus"), just like "ny → nytt"!',
+      },
       grammar: {
         title: 'Color Adjectives Follow the Same -t / -a Rule',
         summary: 'en blå jacka, ett blått paraply, två blåa/blå skor.',
@@ -616,6 +847,35 @@ export const swedishUnit2: SeedUnit = {
       theme: 'Everyday',
       estimatedMinutes: 12,
       xpReward: 30,
+      lessonGuide: {
+        title: 'Daily Routines & Time-First V2 Inversion',
+        paragraphs: [
+          'When describing your daily routine—vaknar (wake up), äter frukost (eat breakfast), läser (read), sover (sleep)—you will often start sentences with a time phrase like "På morgonen" (in the morning) or "På kvällen" (in the evening).',
+          'Remember the V2 rule! Whenever a time phrase takes slot 1, the verb stays in slot 2 and the subject jumps to slot 3: "På morgonen vaknar jag" (NOT "På morgonen jag vaknar").',
+        ],
+        contrastPair: {
+          title: 'Subject-First vs. Time-First',
+          left: {
+            sentence: 'Jag vaknar klockan sju.',
+            explanation: 'Subject (Jag) in slot 1, verb (vaknar) in slot 2.',
+          },
+          right: {
+            sentence: 'På morgonen vaknar jag tidigt.',
+            explanation: 'Time (På morgonen) in slot 1 -> verb (vaknar) stays in slot 2!',
+          },
+        },
+        table: {
+          caption: 'Daily Routine Phrases',
+          headers: ['Time / Slot 1', 'Verb (Slot 2)', 'Subject (Slot 3)', 'Rest', 'English'],
+          rows: [
+            ['På morgonen', 'vaknar', 'jag', 'tidigt.', 'In the morning I wake up early.'],
+            ['Klockan sju', 'äter', 'jag', 'frukost.', 'At seven I eat breakfast.'],
+            ['På kvällen', 'läser', 'jag', 'en bok.', 'In the evening I read a book.'],
+            ['Varje natt', 'sover', 'jag', 'åtta timmar.', 'Every night I sleep eight hours.'],
+          ],
+        },
+        tip: 'Mastering V2 inversion after "på morgonen / i dag / i går" is the single fastest way to sound natural in Swedish!',
+      },
       grammar: {
         title: 'Time-First Inversion (V2 Reminder!)',
         summary: 'Start with time? Flip subject & verb: "På morgonen äter jag frukost."',
@@ -691,6 +951,35 @@ export const swedishUnit2: SeedUnit = {
       theme: 'Everyday',
       estimatedMinutes: 14,
       xpReward: 40,
+      lessonGuide: {
+        title: 'Unit 2 Review: Describing Home & Everyday Life',
+        paragraphs: [
+          'In Unit 2 you learned present-tense verbs (all subjects take the same -r form), placing "inte" after the verb, definite noun suffixes (-en/-et), possessives (min/mitt/mina), and adjective agreement (mysig / mysigt).',
+          'Before starting the Unit 2 Checkpoint dialogue, review these three useful home expressions: "lagar mat" (cook food), "tillsammans" (together), and "mysig/mysigt" (cozy).',
+        ],
+        contrastPair: {
+          title: 'En-word vs. Ett-word "Mysig"',
+          left: {
+            sentence: 'Lägenheten är mysig.',
+            explanation: '"lägenhet" is an en-word -> "mysig".',
+          },
+          right: {
+            sentence: 'Köket är mysigt.',
+            explanation: '"kök" is an ett-word -> "mysigt".',
+          },
+        },
+        table: {
+          caption: 'Unit 2 Checkpoint Expressions',
+          headers: ['Swedish', 'Meaning', 'Example'],
+          rows: [
+            ['lagar mat', 'cook food', 'Vi lagar mat tillsammans.'],
+            ['tillsammans', 'together', 'Vi bor tillsammans.'],
+            ['mysig / mysigt', 'cozy', 'Köket är jättemysigt!'],
+            ['inte ensam', 'not alone', 'Jag bor inte ensam.'],
+          ],
+        },
+        tip: '"Mysig" is one of the warmest words in Swedish—used for rooms, cafés, evenings, and sweaters!',
+      },
       grammar: {
         title: 'A1.2 Consolidation',
         summary: 'You can now describe your home, family, routines, and negate sentences with "inte".',

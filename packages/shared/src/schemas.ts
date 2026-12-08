@@ -35,6 +35,52 @@ export const SubmitGameScoreSchema = z.object({
   wordsCleared: z.number().int().min(0).max(1000),
 });
 
+export const SubmitUnitTestSchema = z.object({
+  unitId: z.string().min(1),
+  objectiveCorrect: z.number().int().min(0),
+  objectiveTotal: z.number().int().min(1),
+  writingText: z.string().trim().max(2500),
+  devOverrideScore: z.number().int().min(0).max(100).optional(),
+});
+
+export const SubmitCourseExamSchema = z.object({
+  courseId: z.string().min(1),
+  readingCorrect: z.number().int().min(0),
+  readingTotal: z.number().int().min(1),
+  errorCorrect: z.number().int().min(0),
+  errorTotal: z.number().int().min(1),
+  clozeCorrect: z.number().int().min(0),
+  clozeTotal: z.number().int().min(1),
+  writingText: z.string().trim().max(3000),
+  devOverrideScore: z.number().int().min(0).max(100).optional(),
+});
+
+export const BossTurnSchema = z.object({
+  bossId: z.string().min(1),
+  message: z.string().trim().min(1).max(600),
+  turnNumber: z.number().int().min(1).max(10),
+  currentGoalProgress: z.number().min(0).max(100).default(0),
+  currentPatience: z.number().min(0).max(100).default(100),
+  matchedKeywordsSoFar: z.array(z.string()).default([]),
+  history: z
+    .array(z.object({ role: z.enum(['user', 'boss']), text: z.string() }))
+    .default([]),
+});
+
+export const SubmitErrorChallengeSchema = z.object({
+  challengeId: z.string().min(1),
+  selections: z.array(
+    z.object({
+      spanId: z.string().min(1),
+      proposedFix: z.string().trim().max(120).optional().default(''),
+    })
+  ),
+});
+
+export const MarkWordKnownSchema = z.object({
+  known: z.boolean(),
+});
+
 export const ImportCourseSchema = z.object({
   id: z.string().trim().min(3).max(60).regex(/^[a-z0-9-]+$/),
   code: z.string().trim().min(2).max(10).toLowerCase(),
@@ -64,6 +110,43 @@ export const ImportCourseSchema = z.object({
               estimatedMinutes: z.number().int().min(1).max(120).default(10),
               xpReward: z.number().int().min(5).max(200).default(25),
               cefrLevel: z.enum(['A1', 'A2', 'B1', 'B2']),
+              teachingPages: z
+                .array(
+                  z.object({
+                    id: z.string().min(1),
+                    order: z.number().int().min(1),
+                    title: z.string().min(1),
+                    badge: z.string().min(1),
+                    body: z.array(z.string()).min(1),
+                    examples: z
+                      .array(
+                        z.object({
+                          target: z.string(),
+                          translation: z.string(),
+                          note: z.string().optional(),
+                          highlight: z.string().optional(),
+                        })
+                      )
+                      .optional(),
+                    contrastPair: z
+                      .object({
+                        title: z.string(),
+                        left: z.object({ sentence: z.string(), explanation: z.string() }),
+                        right: z.object({ sentence: z.string(), explanation: z.string() }),
+                      })
+                      .optional(),
+                    table: z
+                      .object({
+                        caption: z.string().optional(),
+                        headers: z.array(z.string()),
+                        rows: z.array(z.array(z.string())),
+                      })
+                      .optional(),
+                    tip: z.string().optional(),
+                  })
+                )
+                .optional()
+                .default([]),
               grammarNotes: z
                 .array(
                   z.object({
@@ -231,6 +314,10 @@ export const UpdateUserSettingsSchema = z.object({
   buyStreakFreeze: z.boolean().optional(),
 });
 
+export type SubmitUnitTestInput = z.infer<typeof SubmitUnitTestSchema>;
+export type SubmitCourseExamInput = z.infer<typeof SubmitCourseExamSchema>;
+export type BossTurnInput = z.infer<typeof BossTurnSchema>;
+export type SubmitErrorChallengeInput = z.infer<typeof SubmitErrorChallengeSchema>;
 export type ImportCourseInput = z.infer<typeof ImportCourseSchema>;
 export type ChingoConfigInput = z.infer<typeof ChingoConfigSchema>;
 export type SubmitGameScoreInput = z.infer<typeof SubmitGameScoreSchema>;

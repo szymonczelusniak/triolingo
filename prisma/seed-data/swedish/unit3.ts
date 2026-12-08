@@ -17,6 +17,36 @@ export const swedishUnit3: SeedUnit = {
       theme: 'Travel',
       estimatedMinutes: 11,
       xpReward: 30,
+      lessonGuide: {
+        title: 'Asking Where Places Are Located: "Var ligger...?"',
+        paragraphs: [
+          'When asking where a building, street, or landmark is located in Swedish, use the verb "ligger" (literally "lies / is situated") instead of "är": "Ursäkta, var ligger centralstationen?".',
+          'To follow directions, learn four core navigation phrases: rakt fram (straight ahead), till höger (to the right), till vänster (to the left), and nära (near / close).',
+        ],
+        contrastPair: {
+          title: '"Var ligger...?" vs. "Var är...?"',
+          left: {
+            sentence: 'Var ligger museet?',
+            explanation: 'Natural for fixed places like museums, stations, and cafés.',
+          },
+          right: {
+            sentence: 'Var är min nyckel?',
+            explanation: '"är" is used for movable objects or people.',
+          },
+        },
+        table: {
+          caption: 'Directions & Map Vocabulary',
+          headers: ['Swedish', 'Pronunciation', 'English'],
+          rows: [
+            ['Var ligger...?', '/vɑːr ˈlɪɡːɛr/', 'Where is ... located?'],
+            ['rakt fram', '/rɑːkt framː/', 'straight ahead'],
+            ['till höger', '/tɪl ˈhøːɡɛr/', 'to the right'],
+            ['till vänster', '/tɪl ˈvɛnːstɛr/', 'to the left'],
+            ['nära', '/ˈnɛːra/', 'near / close'],
+          ],
+        },
+        tip: 'Notice "höger" (right) starts with "h" and "vänster" (left) starts with "v"—an easy memory trick!',
+      },
       grammar: {
         title: '"Var ligger...?" vs. "Var är...?"',
         summary: 'Use "ligger" (lies/is situated) for geographical places, streets, and buildings.',
@@ -96,6 +126,35 @@ export const swedishUnit3: SeedUnit = {
       theme: 'Travel',
       estimatedMinutes: 11,
       xpReward: 30,
+      lessonGuide: {
+        title: 'Describing Locations with Prepositions',
+        paragraphs: [
+          'Once you find a landmark, you often explain where it sits in relation to another building. Swedish uses "bredvid" (next to), "mittemot" (across from / opposite), "mellan" (between), and "bakom" (behind).',
+          'When naming streets and squares, Swedish uses "på" ("på Drottninggatan"), whereas cities and countries take "i" ("i Stockholm", "i Sverige").',
+        ],
+        contrastPair: {
+          title: '"Bredvid" vs. "Mittemot"',
+          left: {
+            sentence: 'Hotellet ligger bredvid stationen.',
+            explanation: 'Side-by-side: next to the station.',
+          },
+          right: {
+            sentence: 'Museet ligger mittemot parken.',
+            explanation: 'Across the street: opposite the park.',
+          },
+        },
+        table: {
+          caption: 'Prepositions of Place',
+          headers: ['Swedish', 'English', 'Example'],
+          rows: [
+            ['bredvid', 'next to', 'Banken ligger bredvid hotellet.'],
+            ['mittemot', 'across from / opposite', 'Kaféet ligger mittemot parken.'],
+            ['mellan', 'between', 'Mellan bageriet och biblioteket.'],
+            ['bakom', 'behind', 'Bakom centralstationen.'],
+          ],
+        },
+        tip: 'Note the pronunciation of "bredvid" (/breːdˈviːd/)—stress falls on the second syllable.',
+      },
       grammar: {
         title: 'Key Location Prepositions',
         summary: 'Use "bredvid" (next to), "mittemot" (across from), "bakom" (behind), and "framför" (in front of).',
@@ -169,6 +228,35 @@ export const swedishUnit3: SeedUnit = {
       theme: 'Travel',
       estimatedMinutes: 12,
       xpReward: 30,
+      lessonGuide: {
+        title: 'Riding Public Transit in Sweden',
+        paragraphs: [
+          'In Swedish, you do NOT "take" a bus or train literally—you use the verb "åker" (travel/ride) directly with the mode of transport without an article: "Jag åker tunnelbana" (I ride the subway), "Vi åker buss" (We take the bus), "Hon åker tåg" (She takes the train).',
+          'Key transit terms include "en biljett" (a ticket), "tunnelbana" (subway—marked with a blue "T" in Stockholm!), and "nästa hållplats" (next stop).',
+        ],
+        contrastPair: {
+          title: 'Riding Transit vs. Walking',
+          left: {
+            sentence: 'Vi åker tunnelbana till centrum.',
+            explanation: 'Use "åker + transit" without "en/ett" for vehicles.',
+          },
+          right: {
+            sentence: 'Vi går till fots.',
+            explanation: 'Use "går" only when walking on foot!',
+          },
+        },
+        table: {
+          caption: 'Swedish Transit Essentials',
+          headers: ['Swedish', 'Pronunciation', 'English'],
+          rows: [
+            ['tunnelbana', '/ˈtɵnːɛlˌbɑːna/', 'subway / metro'],
+            ['åker buss / tåg', '/ˈoːkɛr/', 'take the bus / train'],
+            ['en biljett', '/ɛn bɪlˈjɛtː/', 'a ticket'],
+            ['nästa hållplats', '/ˈnɛsːta ˈhɔlːplats/', 'next stop'],
+          ],
+        },
+        tip: 'In Stockholm, look for the big blue "T" sign on buildings—it marks every "Tunnelbana" entrance.',
+      },
       grammar: {
         title: '"Åker" for Taking Transit',
         summary: 'Use "åker + transit" (åker tunnelbana, åker buss, åker tåg) without an article!',
@@ -246,6 +334,35 @@ export const swedishUnit3: SeedUnit = {
       theme: 'Shopping',
       estimatedMinutes: 12,
       xpReward: 30,
+      lessonGuide: {
+        title: 'Numbers 20–100 & Paying in Swedish Kronor',
+        paragraphs: [
+          'Swedish tens follow a clean pattern: tjugo (20), trettio (30), fyrtio (40), femtio (50), sextio (60), sjuttio (70), åttio (80), nittio (90), hundra (100). Compound numbers simply join them together: trettiofem (35).',
+          'To ask a price, ask "Hur mycket kostar det?" (How much does it cost?). Sweden’s currency is "krona" (singular) / "kronor" (plural). Because Sweden is nearly cashless, "Kan jag betala med kort?" (Can I pay by card?) is essential.',
+        ],
+        contrastPair: {
+          title: 'Singular vs. Plural Currency',
+          left: {
+            sentence: 'Det kostar en krona.',
+            explanation: '1 krona uses singular "-a".',
+          },
+          right: {
+            sentence: 'Det kostar femtio kronor.',
+            explanation: '2 or more kronor uses plural "-or".',
+          },
+        },
+        table: {
+          caption: 'Tens & Checkout Phrases',
+          headers: ['Number / Phrase', 'Swedish', 'English'],
+          rows: [
+            ['20 / 30', 'tjugo / trettio', 'twenty / thirty'],
+            ['50 / 100', 'femtio / hundra', 'fifty / one hundred'],
+            ['Hur mycket kostar...?', '—', 'How much does ... cost?'],
+            ['Kan jag betala med kort?', '—', 'Can I pay by card?'],
+          ],
+        },
+        tip: 'Notice that in everyday speech, "tjugo" sounds like "shoo-go" and "trettio/femtio" drop the final -o ("tretti", "femti").',
+      },
       grammar: {
         title: 'Asking Prices & Swedish Currency (SEK)',
         summary: '1 krona, 50 kronor. Say "Hur mycket kostar den här?" (How much does this cost?)',
@@ -324,6 +441,36 @@ export const swedishUnit3: SeedUnit = {
       theme: 'Shopping',
       estimatedMinutes: 11,
       xpReward: 30,
+      lessonGuide: {
+        title: 'Shopping at a Swedish Supermarket (Mataffär)',
+        paragraphs: [
+          'Core grocery staples are easy to spot: bröd (bread), ost (cheese), mjölk (milk), and färsk frukt (fresh fruit). Notice "bröd" is an ett-word, so "fresh bread" takes -t: "färskt bröd".',
+          'At checkout, the cashier will ask two classic questions: "Vill du ha en påse?" (Do you want a bag?) and "Vill du ha kvitto?" (Would you like a receipt?).',
+        ],
+        contrastPair: {
+          title: 'Bag vs. Receipt at Checkout',
+          left: {
+            sentence: 'Jag vill ha en påse, tack.',
+            explanation: '"en påse" is a shopping bag.',
+          },
+          right: {
+            sentence: 'Nej tack, jag behöver inget kvitto.',
+            explanation: '"kvitto" is the paper receipt.',
+          },
+        },
+        table: {
+          caption: 'Supermarket Vocabulary',
+          headers: ['Swedish', 'Gender', 'English'],
+          rows: [
+            ['bröd (färskt bröd)', 'ett-word', 'bread (fresh bread)'],
+            ['ost', 'en-word', 'cheese'],
+            ['mjölk', 'en-word', 'milk'],
+            ['en påse', 'en-word', 'a bag'],
+            ['ett kvitto', 'ett-word', 'a receipt'],
+          ],
+        },
+        tip: 'In Sweden you usually pack your own groceries at the end of the belt, and bags cost a few kronor each.',
+      },
       grammar: {
         title: 'Using "En påse" & Countable Groceries',
         summary: 'In Swedish supermarkets, cashiers often ask "Vill du ha kvitto?" (Would you like a receipt?).',
@@ -398,6 +545,36 @@ export const swedishUnit3: SeedUnit = {
       theme: 'Everyday',
       estimatedMinutes: 13,
       xpReward: 35,
+      lessonGuide: {
+        title: 'How Swedish Nouns Form Plurals (The 5 Groups)',
+        paragraphs: [
+          'Just as English adds -s (boy → boys, house → houses), Swedish uses five predictable plural patterns based on gender and ending:',
+          '1) En-words ending in -a replace -a with -or (en krona → kronor). 2) Many en-words add -ar (en bulle → bullar). 3) Loanwords and stressed en-words add -er (en biljett → biljetter). 4) Ett-words ending in a vowel add -n (ett äpple → äpplen). 5) Ett-words ending in a consonant stay unchanged (ett hus → två hus)!',
+        ],
+        contrastPair: {
+          title: 'Vowel Ett-word vs. Consonant Ett-word',
+          left: {
+            sentence: 'ett äpple → tre äpplen',
+            explanation: 'Ends in a vowel (-e), so plural adds -n.',
+          },
+          right: {
+            sentence: 'ett hus → två hus',
+            explanation: 'Ends in a consonant (-s), so plural adds nothing!',
+          },
+        },
+        table: {
+          caption: 'The 5 Swedish Plural Patterns',
+          headers: ['Group', 'Singular', 'Plural', 'Rule'],
+          rows: [
+            ['1 (-or)', 'en krona', 'kronor', 'en-words ending in -a'],
+            ['2 (-ar)', 'en bulle', 'bullar', 'many en-words (drop -e + -ar)'],
+            ['3 (-er)', 'en biljett', 'biljetter', 'many en-words & loanwords'],
+            ['4 (-n)', 'ett äpple', 'äpplen', 'ett-words ending in a vowel'],
+            ['5 (0)', 'ett hus', 'hus', 'ett-words ending in a consonant'],
+          ],
+        },
+        tip: 'Notice that en-words ending in -a ALWAYS belong to Group 1 (-or): en krona → kronor, en flicka → flickor!',
+      },
       grammar: {
         title: 'The 5 Swedish Plural Patterns',
         summary: 'En-words ending in -a take -or (flicka → flickor); most other en-words take -ar or -er; ett-words ending in a vowel take -n (äpple → äpplen); ett-words ending in a consonant stay unchanged (ett hus → två hus)!',
@@ -471,6 +648,34 @@ export const swedishUnit3: SeedUnit = {
       theme: 'Everyday',
       estimatedMinutes: 12,
       xpReward: 35,
+      lessonGuide: {
+        title: 'Using Modal Verbs: Kan, Vill & Måste',
+        paragraphs: [
+          'Modal verbs express ability, desire, or necessity: kan (can / be able to), vill (want to), måste (must / have to), and behöver (need to). Be careful: Swedish "vill" means "want to", NOT English "will"!',
+          'Rule to remember: after kan, vill, måste, and ska, you NEVER use the infinitive marker "att" (to). Say "Jag vill lära mig svenska" (NOT "Jag vill att lära mig"). Also note the verb after a modal stays in its -a infinitive form ("Jag måste gå", not "går").',
+        ],
+        contrastPair: {
+          title: 'Modal Verb (No "att") vs. Regular Verb',
+          left: {
+            sentence: 'Jag vill lära mig svenska.',
+            explanation: 'Modal "vill" connects directly to infinitive "lära"—NO "att"!',
+          },
+          right: {
+            sentence: 'Jag kan prata lite långsammare.',
+            explanation: 'Modal "kan" connects directly to infinitive "prata".',
+          },
+        },
+        table: {
+          caption: 'Core Swedish Modal Verbs',
+          headers: ['Modal', 'Meaning', 'Followed By', 'Example'],
+          rows: [
+            ['kan', 'can / able to', 'bare infinitive (no att)', 'Kan du tala långsammare?'],
+            ['vill', 'want to', 'bare infinitive (no att)', 'Jag vill besöka Skansen.'],
+            ['måste', 'must / have to', 'bare infinitive (no att)', 'Jag måste gå hem nu.'],
+          ],
+        },
+        tip: 'Memorize "Kan du tala lite långsammare?" (Can you speak a bit slower?)—it is a superpower phrase in real conversations!',
+      },
       grammar: {
         title: 'Modal + Infinitive (Drop "att"!)',
         summary: 'After kan (can), vill (want), måste (must), and ska (will/shall), use the bare infinitive WITHOUT "att".',
@@ -547,6 +752,35 @@ export const swedishUnit3: SeedUnit = {
       theme: 'Dining',
       estimatedMinutes: 12,
       xpReward: 35,
+      lessonGuide: {
+        title: 'Dining Out & Customizing Your Order',
+        paragraphs: [
+          'At a Swedish restaurant, use "Jag tar..." (I’ll have...) to order dishes like "köttbullar med potatis" (meatballs with potatoes). Use "med" for "with" and "utan" for "without" (e.g., "En kaffe utan mjölk").',
+          'To compliment the chef or waiter, say "Maten smakar jättegott!" (The food tastes super delicious!). Remember "jätte-" means "super / really" and attaches to the front of adjectives!',
+        ],
+        contrastPair: {
+          title: '"Med" (With) vs. "Utan" (Without)',
+          left: {
+            sentence: 'Köttbullar med potatis, tack.',
+            explanation: '"med" adds an ingredient or side.',
+          },
+          right: {
+            sentence: 'En kaffe utan mjölk, tack.',
+            explanation: '"utan" removes an ingredient.',
+          },
+        },
+        table: {
+          caption: 'Restaurant Essentials',
+          headers: ['Swedish', 'English', 'Example'],
+          rows: [
+            ['köttbullar', 'meatballs', 'Jag tar köttbullar med potatis.'],
+            ['med / utan', 'with / without', 'En sallad utan ost, tack.'],
+            ['jättegott', 'super delicious (neuter)', 'Det smakar jättegott!'],
+            ['notan', 'the bill / check', 'Kan vi få notan?'],
+          ],
+        },
+        tip: 'Why "jättegott" instead of "jättegod"? Because "maten" takes "jättegod" (en-word), while "det smakar..." uses neuter "jättegott"!',
+      },
       grammar: {
         title: 'Using "Utan" (Without) & "Med" (With)',
         summary: 'Specify dietary needs cleanly: "utan laktos", "utan nötter", "vegetarisk".',
@@ -621,6 +855,34 @@ export const swedishUnit3: SeedUnit = {
       theme: 'Culture',
       estimatedMinutes: 11,
       xpReward: 30,
+      lessonGuide: {
+        title: 'Weather Small Talk & Dummy Subject "Det"',
+        paragraphs: [
+          'Weather expressions in Swedish use the impersonal pronoun "det" (it): "Det regnar" (It is raining), "Det snöar" (It is snowing), and "Solen skiner" (The sun is shining).',
+          'Because "det" is grammatically neuter (like an ett-word), any adjective describing the weather MUST take the -t ending: "Det är kallt" (It is cold) and "Det är varmt" (It is warm). Use "på vintern" (in winter) and "på sommaren" (in summer).',
+        ],
+        contrastPair: {
+          title: 'Active Verb vs. Adjective with "Det"',
+          left: {
+            sentence: 'Det regnar i dag.',
+            explanation: 'Weather verb "regnar" follows "Det".',
+          },
+          right: {
+            sentence: 'På vintern är det kallt.',
+            explanation: 'Adjective "kallt" takes -t to agree with "det" (and V2 puts "är" in slot 2!).',
+          },
+        },
+        table: {
+          caption: 'Weather & Seasons',
+          headers: ['Swedish', 'English', 'Season / Phrase', 'English'],
+          rows: [
+            ['Det regnar', 'It is raining', 'sommar', 'summer'],
+            ['Det snöar', 'It is snowing', 'vinter', 'winter'],
+            ['Solen skiner', 'The sun is shining', 'Det är kallt', 'It is cold'],
+          ],
+        },
+        tip: 'When starting with "På vintern", remember V2 inversion: "På vintern är det kallt" (NOT "På vintern det är kallt").',
+      },
       grammar: {
         title: '"Det regnar / Det snöar" (Impersonal "Det")',
         summary: 'Weather verbs use dummy subject "Det": "Det regnar", "Det blåser", "Det är kallt".',
@@ -699,6 +961,35 @@ export const swedishUnit3: SeedUnit = {
       theme: 'Travel',
       estimatedMinutes: 14,
       xpReward: 40,
+      lessonGuide: {
+        title: 'Unit 3 Review: Navigating Gothenburg',
+        paragraphs: [
+          'In Gothenburg ("Göteborg"), Sweden’s second-largest city, the iconic blue-and-white tram is called "spårvagn". Just like "tunnelbana", you ride it with "åker": "Vi åker spårvagn till centrum."',
+          'Before starting the Unit 3 Checkpoint, review three essential phrases you will use in the dialogue: "hitta" (to find), "med kort" (by card), and the warm thank-you "Vad snällt av dig!" (How kind of you!).',
+        ],
+        contrastPair: {
+          title: 'Asking for Help vs. Thanking',
+          left: {
+            sentence: 'Kan du hjälpa mig att hitta stationen?',
+            explanation: '"hitta" means to find one’s way to a place.',
+          },
+          right: {
+            sentence: 'Tack, vad snällt av dig!',
+            explanation: '"Vad snällt av dig!" means "How kind of you!".',
+          },
+        },
+        table: {
+          caption: 'Unit 3 Checkpoint Expressions',
+          headers: ['Swedish', 'Pronunciation', 'English'],
+          rows: [
+            ['spårvagn', '/ˈspoːrˌvaŋːn/', 'tram / streetcar'],
+            ['hitta', '/ˈhɪtːa/', 'find'],
+            ['Vad snällt av dig!', '/vɑːd snɛlːt ɑːv dɛj/', 'How kind of you!'],
+            ['med kort', '/meːd kuːʈ/', 'by card'],
+          ],
+        },
+        tip: 'Notice "snällt" ends in -t after "Vad..." in exclamations: "Vad snällt!", "Vad fint!", "Vad kul!".',
+      },
       grammar: {
         title: 'A1.3 City & Transit Mastery',
         summary: 'Combine directions, plurals, modals (kan/måste), and restaurant requests.',

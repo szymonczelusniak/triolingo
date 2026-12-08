@@ -1,4 +1,10 @@
-import type { CefrLevel, DialogueLineDTO, ExerciseType, MatchingPair } from '../../packages/shared/src/types.js';
+import type {
+  CefrLevel,
+  DialogueLineDTO,
+  ExerciseType,
+  MatchingPair,
+  TeachingPageDTO,
+} from '../../packages/shared/src/types.js';
 
 export interface SeedGrammarNote {
   id: string;
@@ -49,6 +55,7 @@ export interface SeedLesson {
   estimatedMinutes: number;
   xpReward: number;
   cefrLevel: CefrLevel;
+  teachingPages?: TeachingPageDTO[];
   grammarNotes: SeedGrammarNote[];
   vocabulary: SeedVocab[];
   exercises: SeedExercise[];

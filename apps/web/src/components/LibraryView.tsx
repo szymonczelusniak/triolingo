@@ -19,12 +19,18 @@ import {
   Sparkles,
   Upload,
 } from 'lucide-react';
-import type { LibraryCourseDTO, LibraryLessonDTO } from '@triolingo/shared';
+import type {
+  KnownWordStatus,
+  LibraryCourseDTO,
+  LibraryLessonDTO,
+  UserStatsDTO,
+} from '@triolingo/shared';
 import { api } from '../lib/api';
 import { AudioWaveform } from './AudioWaveform';
 
 interface LibraryViewProps {
   onCourseImported?: () => void;
+  onStatsUpdated?: (stats: UserStatsDTO) => void;
 }
 
 const STARTER_COURSE_TEMPLATE = {
@@ -115,7 +121,10 @@ const STARTER_COURSE_TEMPLATE = {
   ],
 };
 
-export const LibraryView: React.FC<LibraryViewProps> = ({ onCourseImported }) => {
+export const LibraryView: React.FC<LibraryViewProps> = ({
+  onCourseImported,
+  onStatsUpdated,
+}) => {
   const [library, setLibrary] = useState<LibraryCourseDTO[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
@@ -123,7 +132,8 @@ export const LibraryView: React.FC<LibraryViewProps> = ({ onCourseImported }) =>
   // Gallery vs single-course inspector
   const [selectedCourseId, setSelectedCourseId] = useState<string | null>(null);
   const [searchQuery, setSearchQuery] = useState('');
-  const [viewMode, setViewMode] = useState<'structured' | 'json'>('structured');
+  const [viewMode, setViewMode] = useState<'structured' | 'known' | 'json'>('structured');
+  const [knownFilter, setKnownFilter] = useState<'all' | KnownWordStatus>('all');
   const [expandedUnits, setExpandedUnits] = useState<Record<string, boolean>>({});
   const [expandedLessons, setExpandedLessons] = useState<Record<string, boolean>>({});
   const [lessonJsonOpen, setLessonJsonOpen] = useState<Record<string, boolean>>({});
@@ -247,6 +257,53 @@ export const LibraryView: React.FC<LibraryViewProps> = ({ onCourseImported }) =>
   const toggleLesson = (lessonId: string) =>
     setExpandedLessons((prev) => ({ ...prev, [lessonId]: !prev[lessonId] }));
 
+  const handleToggleKnown = async (
+    vocabularyId: string,
+    currentStatus?: KnownWordStatus
+  ) => {
+    const nextKnown = currentStatus !== 'known';
+    const res = await api.markWordKnown(vocabularyId, nextKnown);
+    onStatsUpdated?.(res.stats);
+    setLibrary((prev) =>
+      prev.map((course) => ({
+        ...course,
+        units: course.units.map((unit) => ({
+          ...unit,
+          lessons: unit.lessons.map((lesson) => ({
+            ...lesson,
+            vocabulary: lesson.vocabulary.map((v) =>
+              v.id === vocabularyId ? { ...v, knownStatus: res.knownStatus } : v
+            ),
+          })),
+        })),
+      }))
+    );
+  };
+
+  const courseVocabFlat = useMemo(() => {
+    if (!selectedCourse) return [];
+    const q = searchQuery.trim().toLowerCase();
+    return selectedCourse.units
+      .flatMap((u) =>
+        u.lessons.flatMap((l) =>
+          l.vocabulary.map((v) => ({
+            ...v,
+            unitTitle: `Unit ${u.order}: ${u.title}`,
+            lessonTitle: l.title,
+          }))
+        )
+      )
+      .filter((v) => {
+        const status = v.knownStatus ?? 'unseen';
+        if (knownFilter !== 'all' && status !== knownFilter) return false;
+        if (!q) return true;
+        return (
+          v.term.toLowerCase().includes(q) ||
+          v.translation.toLowerCase().includes(q)
+        );
+      });
+  }, [knownFilter, searchQuery, selectedCourse]);
+
   const renderLessonStructured = (lesson: LibraryLessonDTO, speechLocale: string) => {
     const showRaw = Boolean(lessonJsonOpen[lesson.id]);
     return (
@@ -297,6 +354,41 @@ export const LibraryView: React.FC<LibraryViewProps> = ({ onCourseImported }) =>
           <pre className="p-4 rounded-2xl bg-slate-950 text-slate-100 text-xs font-phonetic overflow-x-auto max-h-96 border border-slate-800">
             {JSON.stringify(lesson, null, 2)}
           </pre>
+        )}
+
+        {/* Teaching Pages (Textbook Lesson Content) */}
+        {lesson.teachingPages && lesson.teachingPages.length > 0 && (
+          <div className="space-y-2">
+            <h5 className="text-xs font-bold uppercase tracking-wider text-sky-600 dark:text-sky-400 flex items-center gap-1.5">
+              <BookOpen className="w-3.5 h-3.5" />
+              Textbook Lesson Pages ({lesson.teachingPages.length})
+            </h5>
+            <div className="grid gap-3 md:grid-cols-2">
+              {lesson.teachingPages.map((tp) => (
+                <div
+                  key={tp.id}
+                  className="p-3.5 rounded-2xl bg-sky-50/50 dark:bg-sky-950/25 border border-sky-200/80 dark:border-sky-800/60 space-y-1.5 text-xs"
+                >
+                  <span className="font-phonetic text-[10px] font-bold text-sky-700 dark:text-sky-300 uppercase">
+                    {tp.badge}
+                  </span>
+                  <p className="font-display font-bold text-slate-900 dark:text-white">
+                    {tp.title}
+                  </p>
+                  {tp.body.map((p, idx) => (
+                    <p key={idx} className="text-slate-600 dark:text-slate-300 leading-relaxed">
+                      {p}
+                    </p>
+                  ))}
+                  {tp.table && (
+                    <p className="font-phonetic text-[11px] text-indigo-600 dark:text-indigo-400">
+                      Table: {tp.table.caption ?? tp.table.headers.join(' | ')} ({tp.table.rows.length} rows)
+                    </p>
+                  )}
+                </div>
+              ))}
+            </div>
+          </div>
         )}
 
         {/* Grammar Notes */}
@@ -354,40 +446,64 @@ export const LibraryView: React.FC<LibraryViewProps> = ({ onCourseImported }) =>
                     <th className="py-2.5 px-3">POS</th>
                     <th className="py-2.5 px-3">Translation</th>
                     <th className="py-2.5 px-3">Example</th>
+                    <th className="py-2.5 px-3">Status</th>
                     <th className="py-2.5 px-3">Audio</th>
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-slate-100 dark:divide-slate-800">
-                  {lesson.vocabulary.map((v) => (
-                    <tr key={v.id} className="bg-white dark:bg-slate-800/40">
-                      <td className="py-2.5 px-3 font-bold text-slate-900 dark:text-white">
-                        {v.term}
-                      </td>
-                      <td className="py-2.5 px-3 font-phonetic text-indigo-600 dark:text-indigo-400">
-                        {v.phonetic}
-                      </td>
-                      <td className="py-2.5 px-3 font-phonetic text-slate-500">
-                        {v.partOfSpeech}
-                      </td>
-                      <td className="py-2.5 px-3 font-medium text-slate-700 dark:text-slate-200">
-                        {v.translation}
-                      </td>
-                      <td className="py-2.5 px-3 text-slate-500 dark:text-slate-400">
-                        <span className="block text-slate-800 dark:text-slate-200">
-                          {v.exampleSentence}
-                        </span>
-                        <span>{v.exampleTranslation}</span>
-                      </td>
-                      <td className="py-2.5 px-3">
-                        <AudioWaveform
-                          text={v.term}
-                          lang={speechLocale}
-                          compact
-                          showSpeedToggle={false}
-                        />
-                      </td>
-                    </tr>
-                  ))}
+                  {lesson.vocabulary.map((v) => {
+                    const status = v.knownStatus ?? 'unseen';
+                    return (
+                      <tr key={v.id} className="bg-white dark:bg-slate-800/40">
+                        <td className="py-2.5 px-3 font-bold text-slate-900 dark:text-white">
+                          {v.term}
+                        </td>
+                        <td className="py-2.5 px-3 font-phonetic text-indigo-600 dark:text-indigo-400">
+                          {v.phonetic}
+                        </td>
+                        <td className="py-2.5 px-3 font-phonetic text-slate-500">
+                          {v.partOfSpeech}
+                        </td>
+                        <td className="py-2.5 px-3 font-medium text-slate-700 dark:text-slate-200">
+                          {v.translation}
+                        </td>
+                        <td className="py-2.5 px-3 text-slate-500 dark:text-slate-400">
+                          <span className="block text-slate-800 dark:text-slate-200">
+                            {v.exampleSentence}
+                          </span>
+                          <span>{v.exampleTranslation}</span>
+                        </td>
+                        <td className="py-2.5 px-3">
+                          <button
+                            type="button"
+                            onClick={() => handleToggleKnown(v.id, status)}
+                            className={`px-2 py-1 rounded-lg text-[10px] font-bold uppercase cursor-pointer ${
+                              status === 'known'
+                                ? 'bg-emerald-100 text-emerald-800 dark:bg-emerald-950/60 dark:text-emerald-300'
+                                : status === 'learning'
+                                  ? 'bg-amber-100 text-amber-800 dark:bg-amber-950/60 dark:text-amber-300'
+                                  : 'bg-slate-100 text-slate-600 dark:bg-slate-700 dark:text-slate-300'
+                            }`}
+                            title="Click to toggle Known status"
+                          >
+                            {status === 'known'
+                              ? '✓ Known'
+                              : status === 'learning'
+                                ? 'Learning'
+                                : 'Unseen'}
+                          </button>
+                        </td>
+                        <td className="py-2.5 px-3">
+                          <AudioWaveform
+                            text={v.term}
+                            lang={speechLocale}
+                            compact
+                            showSpeedToggle={false}
+                          />
+                        </td>
+                      </tr>
+                    );
+                  })}
                 </tbody>
               </table>
             </div>
@@ -707,6 +823,18 @@ export const LibraryView: React.FC<LibraryViewProps> = ({ onCourseImported }) =>
                 </button>
                 <button
                   type="button"
+                  onClick={() => setViewMode('known')}
+                  className={`px-3.5 py-1.5 rounded-xl text-xs font-bold inline-flex items-center gap-1.5 transition cursor-pointer ${
+                    viewMode === 'known'
+                      ? 'bg-white dark:bg-slate-700 text-slate-900 dark:text-white shadow-sm'
+                      : 'text-slate-500 dark:text-slate-400'
+                  }`}
+                >
+                  <Check className="w-3.5 h-3.5 text-emerald-500" />
+                  <span>Known Words</span>
+                </button>
+                <button
+                  type="button"
                   onClick={() => setViewMode('json')}
                   className={`px-3.5 py-1.5 rounded-xl text-xs font-bold inline-flex items-center gap-1.5 transition cursor-pointer ${
                     viewMode === 'json'
@@ -720,7 +848,7 @@ export const LibraryView: React.FC<LibraryViewProps> = ({ onCourseImported }) =>
               </div>
             </div>
 
-            {viewMode === 'structured' && (
+            {viewMode !== 'json' && (
               <div className="relative flex-1 max-w-md">
                 <Search className="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2" />
                 <input
@@ -759,6 +887,91 @@ export const LibraryView: React.FC<LibraryViewProps> = ({ onCourseImported }) =>
               <pre className="p-4 rounded-2xl bg-slate-950 text-slate-100 text-xs font-phonetic overflow-auto max-h-[640px] border border-slate-800">
                 {JSON.stringify(selectedCourse, null, 2)}
               </pre>
+            </div>
+          ) : viewMode === 'known' ? (
+            <div className="tactile-card rounded-3xl p-6 space-y-4">
+              <div className="flex flex-wrap items-center justify-between gap-3">
+                <div>
+                  <h2 className="font-display text-lg font-extrabold text-slate-900 dark:text-white">
+                    Known Words Library — {selectedCourse.name}
+                  </h2>
+                  <p className="text-xs text-slate-500 dark:text-slate-400">
+                    Already known words are marked automatically as you study and review—or toggle any word manually.
+                  </p>
+                </div>
+
+                <div className="flex flex-wrap gap-1.5">
+                  {(['all', 'known', 'learning', 'unseen'] as const).map((status) => (
+                    <button
+                      key={status}
+                      type="button"
+                      onClick={() => setKnownFilter(status)}
+                      className={`px-3 py-1.5 rounded-xl text-xs font-bold uppercase cursor-pointer ${
+                        knownFilter === status
+                          ? 'bg-indigo-600 text-white'
+                          : 'bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300'
+                      }`}
+                    >
+                      {status}
+                    </button>
+                  ))}
+                </div>
+              </div>
+
+              <div className="grid gap-3 md:grid-cols-2">
+                {courseVocabFlat.map((v) => {
+                  const status = v.knownStatus ?? 'unseen';
+                  return (
+                    <div
+                      key={v.id}
+                      className="p-4 rounded-2xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800/50 flex items-start justify-between gap-3"
+                    >
+                      <div className="space-y-1">
+                        <div className="flex items-center gap-2">
+                          <span className="font-display font-bold text-sm text-slate-900 dark:text-white">
+                            {v.term}
+                          </span>
+                          <span className="font-phonetic text-xs text-indigo-600 dark:text-indigo-400">
+                            {v.phonetic}
+                          </span>
+                        </div>
+                        <p className="text-xs font-semibold text-slate-700 dark:text-slate-200">
+                          {v.translation}
+                        </p>
+                        <p className="text-[11px] text-slate-500 dark:text-slate-400">
+                          {v.unitTitle} • {v.lessonTitle}
+                        </p>
+                      </div>
+
+                      <div className="flex flex-col items-end gap-2 shrink-0">
+                        <button
+                          type="button"
+                          onClick={() => handleToggleKnown(v.id, status)}
+                          className={`px-2.5 py-1 rounded-xl text-[11px] font-bold cursor-pointer ${
+                            status === 'known'
+                              ? 'bg-emerald-100 text-emerald-800 dark:bg-emerald-950/70 dark:text-emerald-300'
+                              : status === 'learning'
+                                ? 'bg-amber-100 text-amber-800 dark:bg-amber-950/70 dark:text-amber-300'
+                                : 'bg-slate-100 text-slate-600 dark:bg-slate-700 dark:text-slate-300'
+                          }`}
+                        >
+                          {status === 'known'
+                            ? '✓ Known'
+                            : status === 'learning'
+                              ? 'Learning'
+                              : 'Mark Known'}
+                        </button>
+                        <AudioWaveform
+                          text={v.term}
+                          lang={selectedCourse.speechLocale}
+                          compact
+                          showSpeedToggle={false}
+                        />
+                      </div>
+                    </div>
+                  );
+                })}
+              </div>
             </div>
           ) : (
             <div className="tactile-card rounded-3xl p-6 space-y-5">

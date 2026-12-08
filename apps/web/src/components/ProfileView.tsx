@@ -4,7 +4,9 @@ import {
   Database,
   FlaskConical,
   LogOut,
+  Moon,
   Save,
+  Sun,
   User,
   AlertCircle,
 } from 'lucide-react';
@@ -21,6 +23,8 @@ interface ProfileViewProps {
   user: UserProfileDTO;
   stats: UserStatsDTO;
   courses: CourseDTO[];
+  darkMode: boolean;
+  onToggleTheme: () => void;
   onProfileUpdated: (user: UserProfileDTO, stats: UserStatsDTO) => void;
   onLogout: (nextBucket?: DataBucket) => void;
 }
@@ -31,6 +35,8 @@ export const ProfileView: React.FC<ProfileViewProps> = ({
   user,
   stats,
   courses,
+  darkMode,
+  onToggleTheme,
   onProfileUpdated,
   onLogout,
 }) => {
@@ -207,6 +213,48 @@ export const ProfileView: React.FC<ProfileViewProps> = ({
             className="h-full rounded-full bg-gradient-to-r from-amber-500 via-[#FF6B4A] to-indigo-600 transition-all duration-500"
             style={{ width: `${stats.accountLevel.progressPercent}%` }}
           />
+        </div>
+      </div>
+
+      {/* Appearance / Light & Dark Theme Switch */}
+      <div className="tactile-card rounded-2xl p-5 flex flex-wrap items-center justify-between gap-4">
+        <div>
+          <p className="font-display font-bold text-sm text-slate-900 dark:text-white">
+            Appearance & Theme
+          </p>
+          <p className="text-xs text-slate-500 dark:text-slate-400">
+            Switch between Light (Alabaster) and Dark (Obsidian) themes. Saved to your profile.
+          </p>
+        </div>
+        <div className="inline-flex items-center gap-1 p-1 rounded-xl bg-slate-100 dark:bg-slate-800 border border-slate-200 dark:border-slate-700">
+          <button
+            type="button"
+            onClick={() => {
+              if (darkMode) onToggleTheme();
+            }}
+            className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-bold transition cursor-pointer ${
+              !darkMode
+                ? 'bg-white text-amber-600 shadow-sm'
+                : 'text-slate-500 dark:text-slate-400 hover:text-slate-800 dark:hover:text-white'
+            }`}
+          >
+            <Sun className="w-3.5 h-3.5" />
+            <span>Light</span>
+          </button>
+          <button
+            type="button"
+            onClick={() => {
+              if (!darkMode) onToggleTheme();
+            }}
+            className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-bold transition cursor-pointer ${
+              darkMode
+                ? 'bg-slate-700 text-indigo-300 shadow-sm'
+                : 'text-slate-500 hover:text-slate-900'
+            }`}
+          >
+            <Moon className="w-3.5 h-3.5" />
+            <span>Dark</span>
+          </button>
         </div>
       </div>
 

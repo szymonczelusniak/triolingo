@@ -73,6 +73,9 @@ async function callGeminiChingo(
   systemInstruction: string,
   contents: Array<{ role: 'user' | 'model'; parts: Array<{ text: string }> }>
 ): Promise<(Omit<ChingoGeneratedReply, 'engine'> & { engine: string }) | null> {
+  if (process.env.VITEST === 'true' && process.env.CHINGO_TEST_GEMINI !== 'true') {
+    return null;
+  }
   const apiKey = process.env.GEMINI_API_KEY?.trim();
   if (!apiKey) return null;
 

@@ -2,7 +2,7 @@ import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import type { AddressInfo } from 'node:net';
 import type { Server } from 'node:http';
 import { createApp } from '../server/src/app.js';
-import { disconnectAllBuckets } from '../server/src/buckets.js';
+import { disconnectAllBuckets, getPrismaForBucket } from '../server/src/buckets.js';
 import { seedBucket } from '../prisma/seed.js';
 import { courseTemplate } from '../prisma/seed-data/course-template.js';
 
@@ -14,6 +14,11 @@ const savedGeminiKey = process.env.GEMINI_API_KEY;
 beforeAll(async () => {
   // Only seed the 'dev' bucket during automated tests — never mutate 'live' bucket!
   await seedBucket('dev');
+  // Clear prior test checkpoint/exam/challenge attempts for dev-user-1 so lock tests are idempotent
+  const devPrisma = getPrismaForBucket('dev');
+  await devPrisma.unitTestAttempt.deleteMany({ where: { userId: 'dev-user-1' } });
+  await devPrisma.courseExamAttempt.deleteMany({ where: { userId: 'dev-user-1' } });
+  await devPrisma.challengeAttempt.deleteMany({ where: { userId: 'dev-user-1' } });
   // Delete GEMINI_API_KEY after Prisma loads .env so API integration tests stay deterministic and offline
   delete process.env.GEMINI_API_KEY;
   const app = createApp();
@@ -37,12 +42,15 @@ beforeAll(async () => {
   });
   const loginJson = await loginRes.json();
   devToken = loginJson.token;
+  // Prisma loads .env lazily on first client call, so clear GEMINI_API_KEY here too
+  delete process.env.GEMINI_API_KEY;
 });
 
 afterAll(async () => {
   if (savedGeminiKey !== undefined) {
     process.env.GEMINI_API_KEY = savedGeminiKey;
   }
+  server.closeAllConnections?.();
   await new Promise<void>((resolve, reject) => {
     server.close((err) => (err ? reject(err) : resolve()));
   });
@@ -432,13 +440,207 @@ describe('Triolingo Curriculum & Learning API (Authenticated Dev Bucket)', () =>
       expect(unit.lessons.length).toBe(10);
     }
 
-    // Verify Unit 5 Lesson 10 capstone is directly playable via /api/lessons/:id
-    const lessonRes = await fetch(`${baseUrl}/api/lessons/sv-u5-l10`, {
+    // Unit 2 and Unit 5 should start locked until prior unit checkpoint tests are passed
+    const lockedRes = await fetch(`${baseUrl}/api/lessons/sv-u2-l5`, { headers: authHeaders() });
+    expect(lockedRes.status).toBe(403);
+
+    for (const unitId of ['sv-u1', 'sv-u2', 'sv-u3', 'sv-u4']) {
+      const unlockRes = await fetch(`${baseUrl}/api/units/${unitId}/test/submit`, {
+        method: 'POST',
+        headers: authHeaders(),
+        body: JSON.stringify({
+          objectiveCorrect: 5,
+          objectiveTotal: 5,
+          writingText: 'Hej! Jag heter Alex och jag vill beställa kaffe. Tack så mycket!',
+          devOverrideScore: 95,
+        }),
+      });
+      expect(unlockRes.status).toBe(200);
+    }
+
+    // Verify Unit 5 Lesson 10 capstone and Unit 2 Lesson 5 definite-article lesson include full textbook teachingPages
+    const [u5Res, u2Res] = await Promise.all([
+      fetch(`${baseUrl}/api/lessons/sv-u5-l10`, { headers: authHeaders() }),
+      fetch(`${baseUrl}/api/lessons/sv-u2-l5`, { headers: authHeaders() }),
+    ]);
+    expect(u5Res.status).toBe(200);
+    expect(u2Res.status).toBe(200);
+    const { lesson: u5Lesson } = await u5Res.json();
+    const { lesson: u2Lesson } = await u2Res.json();
+
+    expect(u5Lesson.languageCode).toBe('sv');
+    expect(u5Lesson.exercises.length).toBe(4);
+    expect(u5Lesson.teachingPages.length).toBe(3);
+
+    expect(u2Lesson.teachingPages.length).toBe(3);
+    expect(u2Lesson.teachingPages[0].contrastPair).toBeDefined();
+    expect(u2Lesson.teachingPages[1].table.rows.length).toBe(4);
+  });
+
+  it('enforces unit locks, unit checkpoint tests with writing, course exams, known words, boss fights, and error challenges', async () => {
+    // 1. Spanish Unit 2 starts locked before Unit 1 checkpoint is passed
+    const lockedEsRes = await fetch(`${baseUrl}/api/lessons/es-u2-l1`, {
       headers: authHeaders(),
     });
-    expect(lessonRes.status).toBe(200);
-    const { lesson } = await lessonRes.json();
-    expect(lesson.languageCode).toBe('sv');
-    expect(lesson.exercises.length).toBe(4);
-  });
+    expect(lockedEsRes.status).toBe(403);
+
+    // 2. Fetch and pass Spanish Unit 1 Checkpoint Test with objective + letter writing
+    const utGet = await fetch(`${baseUrl}/api/units/es-u1/test`, {
+      headers: authHeaders(),
+    });
+    expect(utGet.status).toBe(200);
+    const { unitTest } = await utGet.json();
+    expect(unitTest.unitId).toBe('es-u1');
+    expect(unitTest.questions.length).toBeGreaterThanOrEqual(3);
+    expect(unitTest.writingTask.requiredKeywords.length).toBeGreaterThanOrEqual(1);
+
+    const kwSentence = unitTest.writingTask.requiredKeywords.join(' ');
+    const utSubmit = await fetch(`${baseUrl}/api/units/es-u1/test/submit`, {
+      method: 'POST',
+      headers: authHeaders(),
+      body: JSON.stringify({
+        objectiveCorrect: unitTest.questions.length,
+        objectiveTotal: unitTest.questions.length,
+        writingText: `Hola amigo! Estoy aprendiendo español cada día con entusiasmo. ${kwSentence}. Muchas gracias por leer mi carta hoy.`,
+      }),
+    });
+    expect(utSubmit.status).toBe(200);
+    const utResult = await utSubmit.json();
+    expect(utResult.passed).toBe(true);
+    expect(utResult.score).toBeGreaterThanOrEqual(70);
+
+    // Now Spanish Unit 2 is unlocked!
+    const unlockedEsRes = await fetch(`${baseUrl}/api/lessons/es-u2-l1`, {
+      headers: authHeaders(),
+    });
+    expect(unlockedEsRes.status).toBe(200);
+
+    // Verify course & unit completion percentages count exact lessons completed
+    const coursesAfterRes = await fetch(`${baseUrl}/api/courses`, { headers: authHeaders() });
+    const { courses: coursesAfter } = await coursesAfterRes.json();
+    const esCourse = coursesAfter.find((c: { id: string }) => c.id === 'course-es');
+    expect(esCourse.completionPercent).toBe(
+      Math.round((esCourse.completedLessons / esCourse.totalLessons) * 100)
+    );
+    expect(esCourse.units[0].completionPercent).toBe(
+      Math.round((esCourse.units[0].completedLessons / esCourse.units[0].totalLessons) * 100)
+    );
+    expect(esCourse.units[0].unitTestPassed).toBe(true);
+    expect(esCourse.units[1].locked).toBe(false);
+
+    // Verify 3rd dedicated AI QA account exists in demo presets and signs in independently
+    const demoRes = await fetch(`${baseUrl}/api/auth/demo-accounts`);
+    expect(demoRes.status).toBe(200);
+    const demoJson = await demoRes.json();
+    expect(demoJson.accounts.length).toBeGreaterThanOrEqual(3);
+    const aiPreset = demoJson.accounts.find(
+      (a: { email: string }) => a.email === 'ai.agent@triolingo.test'
+    );
+    expect(aiPreset).toBeDefined();
+
+    const aiLogin = await fetch(`${baseUrl}/api/auth/login`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        email: aiPreset.email,
+        password: aiPreset.password,
+        bucket: 'dev',
+      }),
+    });
+    expect(aiLogin.status).toBe(200);
+    const aiSession = await aiLogin.json();
+    expect(aiSession.user.role).toBe('developer');
+    expect(aiSession.user.username).toBe('ai.qa.agent');
+
+    // 3. End-of-Course Final Exam (GET + devOverrideScore submit)
+    const examGet = await fetch(`${baseUrl}/api/courses/course-es/exam`, {
+      headers: authHeaders(),
+    });
+    expect(examGet.status).toBe(200);
+    const { exam } = await examGet.json();
+    expect(exam.readingPassage.questions.length).toBeGreaterThanOrEqual(1);
+    expect(exam.errorChallenge.spans.length).toBeGreaterThanOrEqual(1);
+    expect(exam.clozeTask.blanks.length).toBeGreaterThanOrEqual(1);
+
+    const examSubmit = await fetch(`${baseUrl}/api/courses/course-es/exam/submit`, {
+      method: 'POST',
+      headers: authHeaders(),
+      body: JSON.stringify({
+        readingCorrect: 1,
+        readingTotal: 1,
+        errorCorrect: 1,
+        errorTotal: 1,
+        clozeCorrect: 1,
+        clozeTotal: 1,
+        writingText: 'Estimado señor, gracias por su ayuda.',
+        devOverrideScore: 92,
+      }),
+    });
+    expect(examSubmit.status).toBe(200);
+    const examResult = await examSubmit.json();
+    expect(examResult.passed).toBe(true);
+    expect(examResult.score).toBe(92);
+
+    // 4. Known Words toggle
+    const markRes = await fetch(`${baseUrl}/api/vocabulary/es-v1/mark-known`, {
+      method: 'POST',
+      headers: authHeaders(),
+      body: JSON.stringify({ known: true }),
+    });
+    expect(markRes.status).toBe(200);
+    const markData = await markRes.json();
+    expect(markData.knownStatus).toBe('known');
+
+    // 5. Boss Fight negotiation turn
+    const bossesRes = await fetch(`${baseUrl}/api/challenges/bosses?courseId=course-es`, {
+      headers: authHeaders(),
+    });
+    expect(bossesRes.status).toBe(200);
+    const { bosses } = await bossesRes.json();
+    expect(bosses.length).toBeGreaterThanOrEqual(1);
+
+    const bossTurnRes = await fetch(`${baseUrl}/api/challenges/bosses/turn`, {
+      method: 'POST',
+      headers: authHeaders(),
+      body: JSON.stringify({
+        bossId: 'boss-es-market',
+        message: 'Buenos días, quisiera comprar la taza por favor. ¿Me hace un descuento a veinte euros? ¡Gracias!',
+        history: [],
+        turnNumber: 1,
+        matchedKeywordsSoFar: [],
+        currentPatience: 100,
+        currentGoalProgress: 0,
+      }),
+    });
+    expect(bossTurnRes.status).toBe(200);
+    const bossTurn = await bossTurnRes.json();
+    expect(bossTurn.status).toBe('won');
+    expect(bossTurn.xpEarned).toBeGreaterThan(0);
+
+    // 6. Error-Detection Challenge ("Student Paper")
+    const errListRes = await fetch(`${baseUrl}/api/challenges/errors?courseId=course-es`, {
+      headers: authHeaders(),
+    });
+    expect(errListRes.status).toBe(200);
+    const { challenges } = await errListRes.json();
+    expect(challenges.length).toBeGreaterThanOrEqual(1);
+
+    const errTarget = challenges[0];
+    const errSpans = errTarget.spans.filter((s: { isError: boolean }) => s.isError);
+    const errSubmitRes = await fetch(`${baseUrl}/api/challenges/errors/submit`, {
+      method: 'POST',
+      headers: authHeaders(),
+      body: JSON.stringify({
+        challengeId: errTarget.id,
+        selections: errSpans.map((s: { id: string; expectedFix?: string }) => ({
+          spanId: s.id,
+          proposedFix: s.expectedFix ?? '',
+        })),
+      }),
+    });
+    expect(errSubmitRes.status).toBe(200);
+    const errSubmit = await errSubmitRes.json();
+    expect(errSubmit.score).toBe(100);
+    expect(errSubmit.fixedCount).toBe(errSpans.length);
+  }, 15_000);
 });

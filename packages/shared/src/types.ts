@@ -109,6 +109,35 @@ export interface DemoAccountPreset {
   description: string;
 }
 
+export interface TeachingExample {
+  target: string;
+  translation: string;
+  note?: string;
+  highlight?: string;
+}
+
+export interface TeachingTable {
+  caption?: string;
+  headers: string[];
+  rows: string[][];
+}
+
+export interface TeachingPageDTO {
+  id: string;
+  order: number;
+  title: string;
+  badge: string;
+  body: string[];
+  examples?: TeachingExample[];
+  contrastPair?: {
+    title: string;
+    left: { sentence: string; explanation: string };
+    right: { sentence: string; explanation: string };
+  };
+  table?: TeachingTable;
+  tip?: string;
+}
+
 export interface GrammarNoteDTO {
   id: string;
   title: string;
@@ -163,6 +192,8 @@ export interface ExerciseDTO {
   hint?: string;
 }
 
+export type KnownWordStatus = 'known' | 'learning' | 'unseen';
+
 export interface VocabularyItemDTO {
   id: string;
   courseId: string;
@@ -175,6 +206,7 @@ export interface VocabularyItemDTO {
   exampleTranslation: string;
   audioLang: string;
   srsState?: SrsStateDTO | null;
+  knownStatus?: KnownWordStatus;
 }
 
 export interface SrsStateDTO {
@@ -211,6 +243,7 @@ export interface LessonDetailDTO extends LessonSummaryDTO {
   languageName: string;
   speechLocale: string;
   diacritics: string[];
+  teachingPages: TeachingPageDTO[];
   exercises: ExerciseDTO[];
   grammarNotes: GrammarNoteDTO[];
   vocabulary: VocabularyItemDTO[];
@@ -224,8 +257,16 @@ export interface UnitDTO {
   description: string;
   cefrLevel: CefrLevel;
   theme: string;
+  locked: boolean;
+  lockReason?: string;
+  completedLessons: number;
+  totalLessons: number;
+  completionPercent: number;
   masteryPercent: number;
   masteryLevel: number; // 0..5 crowns/tiers
+  unitTestPassed: boolean;
+  unitTestBestScore: number;
+  unitTestPassThreshold: number;
   lessons: LessonSummaryDTO[];
 }
 
@@ -240,8 +281,176 @@ export interface CourseDTO {
   diacritics: string[];
   totalLessons: number;
   completedLessons: number;
+  completionPercent: number;
   wordsLearned: number;
+  examUnlocked: boolean;
+  examPassed: boolean;
+  examBestScore: number;
+  examPassThreshold: number;
   units: UnitDTO[];
+}
+
+export interface WritingTaskDTO {
+  id: string;
+  title: string;
+  prompt: string;
+  scenario: string;
+  minWords: number;
+  requiredKeywords: string[];
+  sampleHint: string;
+  diacritics: string[];
+}
+
+export interface UnitTestDTO {
+  unitId: string;
+  courseId: string;
+  languageCode: string;
+  languageName: string;
+  speechLocale: string;
+  unitOrder: number;
+  unitTitle: string;
+  cefrLevel: CefrLevel;
+  passThreshold: number;
+  questions: ExerciseDTO[];
+  writingTask: WritingTaskDTO;
+}
+
+export interface UnitTestResultDTO {
+  score: number;
+  passed: boolean;
+  objectiveScore: number;
+  writingScore: number;
+  writingFeedback: string;
+  matchedKeywords: string[];
+  xpEarned: number;
+  unlockedNextUnit: boolean;
+  stats: UserStatsDTO;
+}
+
+export interface CourseExamReadingQuestion {
+  id: string;
+  question: string;
+  options: string[];
+  correctAnswer: string;
+}
+
+export interface CourseExamClozeBlank {
+  id: string;
+  prompt: string;
+  correctAnswer: string;
+  options: string[];
+}
+
+export interface CourseExamDTO {
+  courseId: string;
+  languageCode: string;
+  languageName: string;
+  cefrRange: string;
+  passThreshold: number;
+  readingPassage: {
+    title: string;
+    text: string;
+    translation: string;
+    questions: CourseExamReadingQuestion[];
+  };
+  errorChallenge: ErrorChallengeDTO;
+  clozeTask: {
+    title: string;
+    passage: string;
+    blanks: CourseExamClozeBlank[];
+  };
+  writingTask: WritingTaskDTO;
+}
+
+export interface CourseExamResultDTO {
+  score: number;
+  passed: boolean;
+  breakdown: {
+    readingScore: number;
+    errorScore: number;
+    clozeScore: number;
+    writingScore: number;
+  };
+  writingFeedback: string;
+  xpEarned: number;
+  stats: UserStatsDTO;
+}
+
+export interface BossScenarioDTO {
+  id: string;
+  courseId: string;
+  languageCode: string;
+  languageName: string;
+  title: string;
+  bossName: string;
+  bossRole: string;
+  avatarEmoji: string;
+  cefrLevel: CefrLevel;
+  goalDescription: string;
+  openingLine: string;
+  openingTranslation: string;
+  requiredKeywords: string[];
+  maxTurns: number;
+  xpReward: number;
+}
+
+export interface BossTurnResponseDTO {
+  bossReply: string;
+  bossTranslation: string;
+  turnNumber: number;
+  goalProgress: number; // 0..100
+  patience: number; // 0..100
+  matchedKeywords: string[];
+  allMatchedKeywords: string[];
+  breakdown: {
+    keywordScore: number;
+    politenessScore: number;
+    persuasionScore: number;
+  };
+  coachFeedback: string;
+  status: 'active' | 'won' | 'lost';
+  xpEarned: number;
+  stats?: UserStatsDTO;
+}
+
+export interface ErrorSpanDTO {
+  id: string;
+  text: string;
+  isError: boolean;
+  expectedFix?: string;
+  explanation?: string;
+}
+
+export interface ErrorChallengeDTO {
+  id: string;
+  courseId: string;
+  languageCode: string;
+  languageName: string;
+  title: string;
+  cefrLevel: CefrLevel;
+  contextNote: string;
+  spans: ErrorSpanDTO[];
+  xpReward: number;
+}
+
+export interface ErrorChallengeResultDTO {
+  score: number;
+  foundErrors: number;
+  totalErrors: number;
+  falsePositives: number;
+  fixedCount: number;
+  xpEarned: number;
+  annotations: Array<{
+    spanId: string;
+    text: string;
+    isError: boolean;
+    userFlagged: boolean;
+    userFix?: string;
+    correctFix?: string;
+    fixCorrect: boolean;
+    explanation?: string;
+  }>;
+  stats: UserStatsDTO;
 }
 
 export interface AccountLevelDTO {
@@ -264,6 +473,7 @@ export interface LibraryLessonDTO {
   cefrLevel: CefrLevel;
   estimatedMinutes: number;
   xpReward: number;
+  teachingPages: TeachingPageDTO[];
   grammarNotes: GrammarNoteDTO[];
   vocabulary: VocabularyItemDTO[];
   exercises: ExerciseDTO[];

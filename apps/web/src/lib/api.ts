@@ -1,19 +1,28 @@
 import type {
   AuthSessionResponse,
+  BossScenarioDTO,
+  BossTurnResponseDTO,
   CallScenario,
   CallSessionDTO,
   CefrLevel,
   ChingoConfigDTO,
   ChingoTurnResponse,
   CourseDTO,
+  CourseExamDTO,
+  CourseExamResultDTO,
   DataBucket,
   DemoAccountPreset,
+  ErrorChallengeDTO,
+  ErrorChallengeResultDTO,
   GameScoreDTO,
   ImportCourseInput,
+  KnownWordStatus,
   LessonDetailDTO,
   LibraryCourseDTO,
   SrsReviewMode,
   SrsStateDTO,
+  UnitTestDTO,
+  UnitTestResultDTO,
   UserProfileDTO,
   UserStatsDTO,
   VocabularyItemDTO,
@@ -314,6 +323,102 @@ export const api = {
       xpEarned: number;
       stats: UserStatsDTO;
     }>('/game/submit', {
+      method: 'POST',
+      body: JSON.stringify(payload),
+    }),
+
+  markWordKnown: (vocabularyId: string, known: boolean) =>
+    request<{
+      vocabularyId: string;
+      knownStatus: KnownWordStatus;
+      stats: UserStatsDTO;
+    }>(`/vocabulary/${encodeURIComponent(vocabularyId)}/mark-known`, {
+      method: 'POST',
+      body: JSON.stringify({ known }),
+    }),
+
+  getUnitTest: async (unitId: string): Promise<UnitTestDTO> => {
+    const data = await request<{ unitTest: UnitTestDTO }>(
+      `/units/${encodeURIComponent(unitId)}/test`
+    );
+    return data.unitTest;
+  },
+
+  submitUnitTest: (
+    unitId: string,
+    payload: {
+      objectiveCorrect: number;
+      objectiveTotal: number;
+      writingText: string;
+      devOverrideScore?: number;
+    }
+  ) =>
+    request<UnitTestResultDTO>(`/units/${encodeURIComponent(unitId)}/test/submit`, {
+      method: 'POST',
+      body: JSON.stringify(payload),
+    }),
+
+  getCourseExam: async (courseId: string): Promise<CourseExamDTO> => {
+    const data = await request<{ exam: CourseExamDTO }>(
+      `/courses/${encodeURIComponent(courseId)}/exam`
+    );
+    return data.exam;
+  },
+
+  submitCourseExam: (
+    courseId: string,
+    payload: {
+      readingCorrect: number;
+      readingTotal: number;
+      errorCorrect: number;
+      errorTotal: number;
+      clozeCorrect: number;
+      clozeTotal: number;
+      writingText: string;
+      devOverrideScore?: number;
+    }
+  ) =>
+    request<CourseExamResultDTO>(
+      `/courses/${encodeURIComponent(courseId)}/exam/submit`,
+      {
+        method: 'POST',
+        body: JSON.stringify(payload),
+      }
+    ),
+
+  getBosses: async (courseId?: string): Promise<BossScenarioDTO[]> => {
+    const data = await request<{ bosses: BossScenarioDTO[] }>(
+      `/challenges/bosses${courseId ? `?courseId=${encodeURIComponent(courseId)}` : ''}`
+    );
+    return data.bosses;
+  },
+
+  sendBossTurn: (payload: {
+    bossId: string;
+    message: string;
+    turnNumber: number;
+    currentGoalProgress: number;
+    currentPatience: number;
+    matchedKeywordsSoFar: string[];
+    history: Array<{ role: 'user' | 'boss'; text: string }>;
+  }) =>
+    request<BossTurnResponseDTO>('/challenges/bosses/turn', {
+      method: 'POST',
+      body: JSON.stringify(payload),
+    }),
+
+  getErrorChallenges: async (courseId?: string): Promise<ErrorChallengeDTO[]> => {
+    const data = await request<{ challenges: ErrorChallengeDTO[] }>(
+      `/challenges/errors${courseId ? `?courseId=${encodeURIComponent(courseId)}` : ''}`
+    );
+    return data.challenges;
+  },
+
+  submitErrorChallenge: (payload: {
+    challengeId: string;
+    selections: Array<{ spanId: string; proposedFix: string }>;
+  }) =>
+    request<ErrorChallengeResultDTO>('/challenges/errors/submit', {
       method: 'POST',
       body: JSON.stringify(payload),
     }),

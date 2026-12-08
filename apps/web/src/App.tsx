@@ -1,4 +1,4 @@
-import React, { useCallback, useEffect, useState } from 'react';
+import React, { useCallback, useEffect, useRef, useState } from 'react';
 import {
   BarChart3,
   Brain,
@@ -10,15 +10,20 @@ import {
   PhoneCall,
   Shield,
   Sun,
+  Swords,
   User,
   Zap,
 } from 'lucide-react';
 import type {
+  AccountLevelDTO,
   AuthSessionResponse,
   CourseDTO,
+  CourseExamDTO,
   DataBucket,
   LessonDetailDTO,
   LessonSummaryDTO,
+  UnitDTO,
+  UnitTestDTO,
   UserProfileDTO,
   UserStatsDTO,
 } from '@triolingo/shared';
@@ -33,8 +38,20 @@ import { ProfileView } from './components/ProfileView';
 import { ChingoCallStudio } from './components/ChingoCallStudio';
 import { WriterGame } from './components/WriterGame';
 import { LibraryView } from './components/LibraryView';
+import { UnitTestRunner } from './components/UnitTestRunner';
+import { CourseExamRunner } from './components/CourseExamRunner';
+import { ArenaView } from './components/ArenaView';
+import { LevelUpModal } from './components/LevelUpModal';
 
-type AppTab = 'learn' | 'call' | 'writer' | 'review' | 'library' | 'analytics' | 'profile';
+type AppTab =
+  | 'learn'
+  | 'arena'
+  | 'call'
+  | 'writer'
+  | 'review'
+  | 'library'
+  | 'analytics'
+  | 'profile';
 
 export const App: React.FC = () => {
   const [tab, setTab] = useState<AppTab>('learn');
@@ -47,8 +64,28 @@ export const App: React.FC = () => {
   const [courses, setCourses] = useState<CourseDTO[]>([]);
   const [stats, setStats] = useState<UserStatsDTO | null>(null);
   const [activeLesson, setActiveLesson] = useState<LessonDetailDTO | null>(null);
+  const [activeUnitTest, setActiveUnitTest] = useState<UnitTestDTO | null>(null);
+  const [activeCourseExam, setActiveCourseExam] = useState<CourseExamDTO | null>(null);
+  const [levelUpBanner, setLevelUpBanner] = useState<{
+    levelInfo: AccountLevelDTO;
+    previousLevel: number;
+  } | null>(null);
+  const prevLevelRef = useRef<number | null>(null);
   const [initializing, setInitializing] = useState(true);
   const [error, setError] = useState<string | null>(null);
+
+  const handleStatsUpdated = useCallback((nextStats: UserStatsDTO) => {
+    const prevLvl = prevLevelRef.current;
+    const nextLvl = nextStats.accountLevel.level;
+    if (prevLvl !== null && nextLvl > prevLvl) {
+      setLevelUpBanner({
+        levelInfo: nextStats.accountLevel,
+        previousLevel: prevLvl,
+      });
+    }
+    prevLevelRef.current = nextLvl;
+    setStats(nextStats);
+  }, []);
 
   useEffect(() => {
     document.documentElement.classList.toggle('dark', darkMode);
@@ -58,7 +95,9 @@ export const App: React.FC = () => {
   const loadAuthenticatedWorkspace = useCallback(async () => {
     const [me, coursesData] = await Promise.all([api.getMe(), api.getCourses()]);
     setUser(me.user);
+    prevLevelRef.current = me.stats.accountLevel.level;
     setStats(me.stats);
+    setDarkMode(me.user.preferredTheme === 'dark');
     setCourses(coursesData);
   }, []);
 
@@ -83,10 +122,14 @@ export const App: React.FC = () => {
 
   const handleAuthenticated = async (session: AuthSessionResponse) => {
     setUser(session.user);
+    prevLevelRef.current = session.stats.accountLevel.level;
     setStats(session.stats);
     setDarkMode(session.user.preferredTheme === 'dark');
     setTab('learn');
     setActiveLesson(null);
+    setActiveUnitTest(null);
+    setActiveCourseExam(null);
+    setLevelUpBanner(null);
     setError(null);
     const coursesData = await api.getCourses();
     setCourses(coursesData);
@@ -99,14 +142,18 @@ export const App: React.FC = () => {
     }
     setUser(null);
     setStats(null);
+    prevLevelRef.current = null;
     setCourses([]);
     setActiveLesson(null);
+    setActiveUnitTest(null);
+    setActiveCourseExam(null);
+    setLevelUpBanner(null);
     setTab('learn');
   };
 
   const handleSelectCourse = async (courseId: string) => {
     const updated = await api.updateSettings({ activeCourseId: courseId });
-    setStats(updated);
+    handleStatsUpdated(updated);
     if (user) {
       setUser({ ...user, activeCourseId: courseId });
     }
@@ -118,9 +165,19 @@ export const App: React.FC = () => {
   };
 
   const handleLessonComplete = async (res: { stats: UserStatsDTO }) => {
-    setStats(res.stats);
+    handleStatsUpdated(res.stats);
     const updatedCourses = await api.getCourses();
     setCourses(updatedCourses);
+  };
+
+  const handleStartUnitTest = async (unit: UnitDTO) => {
+    const ut = await api.getUnitTest(unit.id);
+    setActiveUnitTest(ut);
+  };
+
+  const handleStartCourseExam = async (course: CourseDTO) => {
+    const exam = await api.getCourseExam(course.id);
+    setActiveCourseExam(exam);
   };
 
   const handleToggleTheme = async () => {
@@ -151,15 +208,25 @@ export const App: React.FC = () => {
 
   if (!user || !stats) {
     return (
-      <div className="min-h-screen flex flex-col">
+      <div className="min-h-screen w-full flex flex-col overflow-x-hidden">
         <div className="fixed top-4 right-4 z-50">
           <button
             type="button"
             onClick={handleToggleTheme}
-            className="p-2.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-600 dark:text-slate-300 shadow-sm cursor-pointer"
+            className="inline-flex items-center gap-2 px-3.5 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-white/95 dark:bg-slate-800/95 text-slate-700 dark:text-slate-200 text-xs font-bold shadow-sm hover:border-indigo-400 transition cursor-pointer"
             aria-label={darkMode ? 'Switch to light mode' : 'Switch to dark mode'}
           >
-            {darkMode ? <Sun className="w-4 h-4" /> : <Moon className="w-4 h-4" />}
+            {darkMode ? (
+              <>
+                <Sun className="w-4 h-4 text-amber-500" />
+                <span>Light Mode</span>
+              </>
+            ) : (
+              <>
+                <Moon className="w-4 h-4 text-indigo-500" />
+                <span>Dark Mode</span>
+              </>
+            )}
           </button>
         </div>
         <AuthScreen onAuthenticated={handleAuthenticated} />
@@ -174,6 +241,7 @@ export const App: React.FC = () => {
     badge?: number;
   }> = [
     { id: 'learn', label: 'Learn', icon: Compass },
+    { id: 'arena', label: 'Arena', icon: Swords },
     { id: 'call', label: 'Call Chingo', icon: PhoneCall },
     { id: 'writer', label: 'Writer', icon: Gamepad2 },
     { id: 'review', label: 'Anki', icon: Brain, badge: stats.dueSrsCount },
@@ -181,6 +249,9 @@ export const App: React.FC = () => {
     { id: 'analytics', label: 'Analytics', icon: BarChart3 },
     { id: 'profile', label: 'Profile', icon: User },
   ];
+
+  const isDev = user.role === 'developer';
+  const inModalActivity = Boolean(activeLesson || activeUnitTest || activeCourseExam);
 
   const userInitials =
     user.displayName
@@ -191,127 +262,147 @@ export const App: React.FC = () => {
       .join('') || 'TR';
 
   return (
-    <div className="min-h-screen flex flex-col">
+    <div className="min-h-screen w-full flex flex-col overflow-x-hidden">
       {/* Top Navigation */}
-      <header className="sticky top-0 z-40 border-b border-slate-200/80 dark:border-slate-800 bg-white/85 dark:bg-slate-900/85 backdrop-blur-md">
-        <div className="max-w-6xl mx-auto px-4 sm:px-6 h-16 flex items-center justify-between gap-4">
-          <div className="flex items-center gap-3">
-            <button
-              type="button"
-              onClick={() => {
-                setActiveLesson(null);
-                setTab('learn');
-              }}
-              className="text-left cursor-pointer"
-            >
-              <TriolingoLogo size={36} />
-            </button>
-            <span
-              className={`hidden sm:inline-flex px-2 py-0.5 rounded-full text-[10px] font-bold uppercase tracking-wider ${
-                user.bucket === 'live'
-                  ? 'bg-emerald-100 text-emerald-800 dark:bg-emerald-950/70 dark:text-emerald-300'
-                  : 'bg-indigo-100 text-indigo-800 dark:bg-indigo-950/70 dark:text-indigo-300'
-              }`}
-              title={`Active data bucket: ${user.bucket}`}
-            >
-              {user.bucket === 'live' ? 'LIVE' : 'DEV'}
-            </span>
-          </div>
-
-          {/* Desktop Navigation Pills */}
-          {!activeLesson && (
-            <nav className="hidden md:flex items-center gap-1 bg-slate-100 dark:bg-slate-800 p-1 rounded-2xl">
-              {navItems.map((item) => {
-                const Icon = item.icon;
-                const active = tab === item.id;
-                return (
-                  <button
-                    key={item.id}
-                    type="button"
-                    onClick={() => setTab(item.id)}
-                    className={`px-3.5 py-2 rounded-xl text-xs font-bold inline-flex items-center gap-2 transition cursor-pointer ${
-                      active
-                        ? 'bg-white dark:bg-slate-700 text-indigo-700 dark:text-indigo-300 shadow-sm'
-                        : 'text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white'
-                    }`}
-                  >
-                    <Icon className="w-4 h-4" />
-                    <span>{item.label}</span>
-                    {typeof item.badge === 'number' && item.badge > 0 && (
-                      <span className="px-1.5 py-0.5 rounded-full text-[10px] bg-[#FF6B4A] text-white font-phonetic">
-                        {item.badge}
-                      </span>
-                    )}
-                  </button>
-                );
-              })}
-            </nav>
-          )}
-
-          {/* Live Habit Telemetry + User Pill + Theme Toggle */}
-          <div className="flex items-center gap-2 sm:gap-2.5">
-            <div
-              className="hidden sm:inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-xl bg-amber-50 dark:bg-amber-950/50 text-amber-700 dark:text-amber-300 text-xs font-bold"
-              title={`Account Level ${stats.accountLevel.level}: ${stats.accountLevel.title} (Informational only)`}
-            >
-              <span className="font-phonetic">Lv.{stats.accountLevel.level}</span>
-            </div>
-
-            <div
-              className="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-xl bg-orange-50 dark:bg-orange-950/50 text-[#FF6B4A] text-xs font-bold"
-              title="Daily Streak"
-            >
-              <Flame className="w-4 h-4 fill-current" />
-              <span>{stats.streakDays}</span>
-            </div>
-
-            <div
-              className="hidden sm:inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-xl bg-indigo-50 dark:bg-indigo-950/50 text-indigo-700 dark:text-indigo-300 text-xs font-bold"
-              title="Daily XP Progress"
-            >
-              <Zap className="w-4 h-4 fill-current" />
-              <span className="font-phonetic">
-                {stats.dailyXp}/{stats.dailyXpGoal} XP
-              </span>
-            </div>
-
-            <div
-              className="hidden lg:inline-flex items-center gap-1 px-2.5 py-1.5 rounded-xl bg-sky-50 dark:bg-sky-950/50 text-sky-700 dark:text-sky-300 text-xs font-bold"
-              title="Streak Freezes Available"
-            >
-              <Shield className="w-3.5 h-3.5" />
-              <span>{stats.streakFreezes}</span>
-            </div>
-
-            <button
-              type="button"
-              onClick={() => {
-                setActiveLesson(null);
-                setTab('profile');
-              }}
-              className="inline-flex items-center gap-2 pl-1.5 pr-2.5 py-1 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 hover:border-indigo-400 transition cursor-pointer"
-              title={`Signed in as ${user.displayName} (${user.bucket})`}
-            >
-              <span
-                className="w-6 h-6 rounded-lg text-white font-display font-bold text-[10px] flex items-center justify-center"
-                style={{ backgroundColor: user.avatarColor }}
+      <header className="sticky top-0 z-40 border-b border-slate-200/80 dark:border-slate-800 bg-white/90 dark:bg-slate-900/90 backdrop-blur-md">
+        <div className="max-w-6xl w-full mx-auto px-4 sm:px-6">
+          {/* Primary Top Row: Brand + Live Telemetry + Theme Toggle */}
+          <div className="h-14 flex items-center justify-between gap-3">
+            <div className="flex items-center gap-3 shrink-0">
+              <button
+                type="button"
+                onClick={() => {
+                  setActiveLesson(null);
+                  setActiveUnitTest(null);
+                  setActiveCourseExam(null);
+                  setTab('learn');
+                }}
+                className="text-left cursor-pointer"
               >
-                {userInitials}
+                <TriolingoLogo size={34} />
+              </button>
+              <span
+                className={`hidden sm:inline-flex px-2 py-0.5 rounded-full text-[10px] font-bold uppercase tracking-wider ${
+                  user.bucket === 'live'
+                    ? 'bg-emerald-100 text-emerald-800 dark:bg-emerald-950/70 dark:text-emerald-300'
+                    : 'bg-indigo-100 text-indigo-800 dark:bg-indigo-950/70 dark:text-indigo-300'
+                }`}
+                title={`Active data bucket: ${user.bucket}`}
+              >
+                {user.bucket === 'live' ? 'LIVE' : 'DEV'}
               </span>
-              <span className="hidden xl:inline text-xs font-bold text-slate-700 dark:text-slate-200">
-                @{user.username}
-              </span>
-            </button>
+            </div>
 
-            <button
-              type="button"
-              onClick={handleToggleTheme}
-              className="p-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-600 dark:text-slate-300 hover:border-indigo-400 transition cursor-pointer"
-              aria-label={darkMode ? 'Switch to light mode' : 'Switch to dark mode'}
-            >
-              {darkMode ? <Sun className="w-4 h-4" /> : <Moon className="w-4 h-4" />}
-            </button>
+            {/* Live Habit Telemetry + User Pill + Prominent Theme Toggle */}
+            <div className="flex items-center gap-2 shrink-0">
+              <div
+                className="hidden sm:inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-xl bg-amber-50 dark:bg-amber-950/50 text-amber-700 dark:text-amber-300 text-xs font-bold"
+                title={`Account Level ${stats.accountLevel.level}: ${stats.accountLevel.title} (Informational only)`}
+              >
+                <span className="font-phonetic">Lv.{stats.accountLevel.level}</span>
+              </div>
+
+              <div
+                className="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-xl bg-orange-50 dark:bg-orange-950/50 text-[#FF6B4A] text-xs font-bold"
+                title="Daily Streak"
+              >
+                <Flame className="w-4 h-4 fill-current" />
+                <span>{stats.streakDays}</span>
+              </div>
+
+              <div
+                className="hidden sm:inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-xl bg-indigo-50 dark:bg-indigo-950/50 text-indigo-700 dark:text-indigo-300 text-xs font-bold"
+                title="Daily XP Progress"
+              >
+                <Zap className="w-4 h-4 fill-current" />
+                <span className="font-phonetic">
+                  {stats.dailyXp}/{stats.dailyXpGoal} XP
+                </span>
+              </div>
+
+              <div
+                className="hidden lg:inline-flex items-center gap-1 px-2.5 py-1.5 rounded-xl bg-sky-50 dark:bg-sky-950/50 text-sky-700 dark:text-sky-300 text-xs font-bold"
+                title="Streak Freezes Available"
+              >
+                <Shield className="w-3.5 h-3.5" />
+                <span>{stats.streakFreezes}</span>
+              </div>
+
+              <button
+                type="button"
+                onClick={() => {
+                  setActiveLesson(null);
+                  setActiveUnitTest(null);
+                  setActiveCourseExam(null);
+                  setTab('profile');
+                }}
+                className="inline-flex items-center gap-2 pl-1.5 pr-2.5 py-1 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 hover:border-indigo-400 transition cursor-pointer"
+                title={`Signed in as ${user.displayName} (${user.bucket})`}
+              >
+                <span
+                  className="w-6 h-6 rounded-lg text-white font-display font-bold text-[10px] flex items-center justify-center"
+                  style={{ backgroundColor: user.avatarColor }}
+                >
+                  {userInitials}
+                </span>
+                <span className="hidden md:inline text-xs font-bold text-slate-700 dark:text-slate-200">
+                  @{user.username}
+                </span>
+              </button>
+
+              <button
+                type="button"
+                onClick={handleToggleTheme}
+                className="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-700 dark:text-slate-200 text-xs font-bold hover:border-indigo-400 transition cursor-pointer"
+                aria-label={darkMode ? 'Switch to light mode' : 'Switch to dark mode'}
+                title={darkMode ? 'Switch to Light Mode' : 'Switch to Dark Mode'}
+              >
+                {darkMode ? (
+                  <>
+                    <Sun className="w-4 h-4 text-amber-500" />
+                    <span className="hidden sm:inline">Light</span>
+                  </>
+                ) : (
+                  <>
+                    <Moon className="w-4 h-4 text-indigo-500" />
+                    <span className="hidden sm:inline">Dark</span>
+                  </>
+                )}
+              </button>
+            </div>
           </div>
+
+          {/* Centered Navigation Pill Row (Desktop) */}
+          {!inModalActivity && (
+            <div className="hidden md:flex items-center justify-center pb-2.5">
+              <nav className="inline-flex flex-wrap items-center justify-center gap-1 bg-slate-100 dark:bg-slate-800 p-1 rounded-2xl">
+                {navItems.map((item) => {
+                  const Icon = item.icon;
+                  const active = tab === item.id;
+                  return (
+                    <button
+                      key={item.id}
+                      type="button"
+                      onClick={() => setTab(item.id)}
+                      className={`px-3 py-1.5 rounded-xl text-xs font-bold inline-flex items-center gap-1.5 whitespace-nowrap transition cursor-pointer ${
+                        active
+                          ? 'bg-white dark:bg-slate-700 text-indigo-700 dark:text-indigo-300 shadow-sm'
+                          : 'text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white'
+                      }`}
+                    >
+                      <Icon className="w-4 h-4 shrink-0" />
+                      <span>{item.label}</span>
+                      {typeof item.badge === 'number' && item.badge > 0 && (
+                        <span className="px-1.5 py-0.5 rounded-full text-[10px] bg-[#FF6B4A] text-white font-phonetic">
+                          {item.badge}
+                        </span>
+                      )}
+                    </button>
+                  );
+                })}
+              </nav>
+            </div>
+          )}
         </div>
       </header>
 
@@ -331,17 +422,42 @@ export const App: React.FC = () => {
         ) : activeLesson ? (
           <LessonPlayer
             lesson={activeLesson}
+            isDev={isDev}
             onExit={() => setActiveLesson(null)}
             onComplete={handleLessonComplete}
+          />
+        ) : activeUnitTest ? (
+          <UnitTestRunner
+            unitTest={activeUnitTest}
+            isDev={isDev}
+            onExit={() => setActiveUnitTest(null)}
+            onCompleted={handleLessonComplete}
+          />
+        ) : activeCourseExam ? (
+          <CourseExamRunner
+            exam={activeCourseExam}
+            isDev={isDev}
+            onExit={() => setActiveCourseExam(null)}
+            onCompleted={handleLessonComplete}
           />
         ) : tab === 'learn' ? (
           <CoursePathView
             courses={courses}
             activeCourseId={stats.activeCourseId}
+            isDev={isDev}
             onSelectCourse={handleSelectCourse}
             onStartLesson={handleStartLesson}
+            onStartUnitTest={handleStartUnitTest}
+            onStartCourseExam={handleStartCourseExam}
             dueSrsCount={stats.dueSrsCount}
             onOpenReview={() => setTab('review')}
+          />
+        ) : tab === 'arena' ? (
+          <ArenaView
+            courses={courses}
+            activeCourseId={stats.activeCourseId}
+            isDev={isDev}
+            onStatsUpdated={handleStatsUpdated}
           />
         ) : tab === 'call' ? (
           <ChingoCallStudio
@@ -351,19 +467,19 @@ export const App: React.FC = () => {
             onChingoConfigUpdated={(cfg) =>
               setUser((prev) => (prev ? { ...prev, chingoConfig: cfg } : prev))
             }
-            onStatsUpdated={setStats}
+            onStatsUpdated={handleStatsUpdated}
           />
         ) : tab === 'writer' ? (
           <WriterGame
             courses={courses}
             activeCourseId={stats.activeCourseId}
-            onStatsUpdated={setStats}
+            onStatsUpdated={handleStatsUpdated}
           />
         ) : tab === 'review' ? (
           <SrsReviewHub
             courses={courses}
             activeCourseId={stats.activeCourseId}
-            onStatsUpdated={setStats}
+            onStatsUpdated={handleStatsUpdated}
           />
         ) : tab === 'library' ? (
           <LibraryView
@@ -371,30 +487,39 @@ export const App: React.FC = () => {
               const updatedCourses = await api.getCourses();
               setCourses(updatedCourses);
             }}
+            onStatsUpdated={handleStatsUpdated}
           />
         ) : tab === 'analytics' ? (
           <AnalyticsDashboard
             stats={stats}
             courses={courses}
-            onStatsUpdated={setStats}
+            onStatsUpdated={handleStatsUpdated}
           />
         ) : (
           <ProfileView
             user={user}
             stats={stats}
             courses={courses}
+            darkMode={darkMode}
+            onToggleTheme={handleToggleTheme}
             onProfileUpdated={(updatedUser, updatedStats) => {
               setUser(updatedUser);
-              setStats(updatedStats);
+              handleStatsUpdated(updatedStats);
             }}
             onLogout={handleLogout}
           />
         )}
       </main>
 
+      <LevelUpModal
+        levelInfo={levelUpBanner?.levelInfo ?? null}
+        previousLevel={levelUpBanner?.previousLevel ?? null}
+        onClose={() => setLevelUpBanner(null)}
+      />
+
       {/* Mobile Bottom Nav */}
-      {!activeLesson && (
-        <nav className="md:hidden fixed bottom-0 inset-x-0 z-40 border-t border-slate-200 dark:border-slate-800 bg-white/95 dark:bg-slate-900/95 backdrop-blur-md flex justify-around py-2">
+      {!inModalActivity && (
+        <nav className="md:hidden fixed bottom-0 inset-x-0 z-40 border-t border-slate-200 dark:border-slate-800 bg-white/95 dark:bg-slate-900/95 backdrop-blur-md flex justify-start sm:justify-around overflow-x-auto px-2 py-2 gap-1">
           {navItems.map((item) => {
             const Icon = item.icon;
             const active = tab === item.id;
@@ -403,7 +528,7 @@ export const App: React.FC = () => {
                 key={item.id}
                 type="button"
                 onClick={() => setTab(item.id)}
-                className={`flex flex-col items-center gap-0.5 px-3 py-1 text-[11px] font-bold cursor-pointer ${
+                className={`flex flex-col items-center gap-0.5 px-3 py-1 text-[11px] font-bold shrink-0 whitespace-nowrap cursor-pointer ${
                   active
                     ? 'text-indigo-600 dark:text-indigo-400'
                     : 'text-slate-500 dark:text-slate-400'

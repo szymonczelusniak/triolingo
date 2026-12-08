@@ -34,12 +34,53 @@ model UserProfile {
   createdAt           DateTime @default(now())
   updatedAt           DateTime @updatedAt
 
-  sessions       Session[]
-  lessonProgress UserLessonProgress[]
-  srsStates      SrsState[]
-  dailyActivity  DailyActivity[]
-  callSessions   CallSession[]
-  gameScores     GameScore[]
+  sessions         Session[]
+  lessonProgress   UserLessonProgress[]
+  srsStates        SrsState[]
+  dailyActivity    DailyActivity[]
+  callSessions     CallSession[]
+  gameScores       GameScore[]
+  unitTestAttempts UnitTestAttempt[]
+  examAttempts     CourseExamAttempt[]
+  challengeAttempts ChallengeAttempt[]
+}
+
+model UnitTestAttempt {
+  id           String      @id @default(cuid())
+  userId       String
+  unitId       String
+  score        Int
+  passed       Boolean     @default(false)
+  writingText  String      @default("")
+  writingScore Int         @default(0)
+  feedback     String      @default("")
+  createdAt    DateTime    @default(now())
+  user         UserProfile @relation(fields: [userId], references: [id], onDelete: Cascade)
+}
+
+model CourseExamAttempt {
+  id            String      @id @default(cuid())
+  userId        String
+  courseId      String
+  score         Int
+  passed        Boolean     @default(false)
+  writingText   String      @default("")
+  breakdownJson String      @default("{}")
+  createdAt     DateTime    @default(now())
+  user          UserProfile @relation(fields: [userId], references: [id], onDelete: Cascade)
+}
+
+model ChallengeAttempt {
+  id            String      @id @default(cuid())
+  userId        String
+  challengeType String
+  challengeId   String
+  courseId      String
+  score         Int
+  won           Boolean     @default(false)
+  xpEarned      Int         @default(0)
+  createdAt     DateTime    @default(now())
+  user          UserProfile @relation(fields: [userId], references: [id], onDelete: Cascade)
 }
 
 model GameScore {
@@ -143,6 +184,7 @@ model Lesson {
   estimatedMinutes Int
   xpReward         Int
   cefrLevel        String
+  teachingJson     String               @default("[]")
   unit             Unit                 @relation(fields: [unitId], references: [id], onDelete: Cascade)
   exercises        Exercise[]
   grammarNotes     GrammarNote[]
