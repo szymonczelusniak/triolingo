@@ -257,7 +257,7 @@ export const api = {
     scenario: CallScenario;
     cefrLevel: CefrLevel;
   }) =>
-    request<{ session: CallSessionDTO; suggestedReplies: string[] }>(
+    request<{ session: CallSessionDTO; suggestedReplies: string[]; engine?: string }>(
       '/call/start',
       {
         method: 'POST',

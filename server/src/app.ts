@@ -24,7 +24,7 @@ import {
   type VocabularyItemDTO,
 } from '@triolingo/shared';
 import { getPrismaForBucket } from './buckets.js';
-import { generateChingoReply, getChingoOpening } from './chingo.js';
+import { generateChingoOpening, generateChingoReply } from './chingo.js';
 import {
   generateSessionToken,
   hashPassword,
@@ -875,12 +875,14 @@ export function createApp() {
       }
 
       const chingoConfig = parseChingoConfig(user.chingoConfigJson);
-      const opening = getChingoOpening(
-        course.code,
+      const opening = await generateChingoOpening({
+        courseName: course.name,
+        languageCode: course.code,
         scenario,
-        chingoConfig.personality,
-        chingoConfig.nickname
-      );
+        cefrLevel,
+        personality: chingoConfig.personality,
+        nickname: chingoConfig.nickname,
+      });
       const session = await db.callSession.create({
         data: {
           userId: user.id,
@@ -918,6 +920,7 @@ export function createApp() {
           })),
         },
         suggestedReplies: opening.suggestedReplies,
+        engine: opening.engine,
       });
     } catch (err) {
       next(err);
@@ -981,9 +984,14 @@ export function createApp() {
         },
       });
 
+      const course = await db.course.findUnique({
+        where: { id: session.courseId },
+        select: { name: true },
+      });
       const chingoConfig = parseChingoConfig(user.chingoConfigJson);
       const userTurnsCount = session.turns.filter((t) => t.role === 'user').length + 1;
       const reply = await generateChingoReply({
+        courseName: course?.name ?? session.languageCode,
         languageCode: session.languageCode,
         scenario: session.scenario as CallScenario,
         cefrLevel: session.cefrLevel as CefrLevel,
@@ -991,6 +999,7 @@ export function createApp() {
         nickname: chingoConfig.nickname,
         transcript,
         interruptedPrevious,
+        interruptedChingoText,
         turnCount: userTurnsCount,
         history: session.turns.map((t) => ({ role: t.role, text: t.text })),
       });
@@ -1025,6 +1034,7 @@ export function createApp() {
         },
         suggestedReplies: reply.suggestedReplies,
         detectedTopic: reply.detectedTopic,
+        engine: reply.engine,
       });
     } catch (err) {
       next(err);

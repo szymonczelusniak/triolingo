@@ -62,6 +62,7 @@ export interface ChingoTurnResponse {
   chingoTurn: CallTurnDTO;
   suggestedReplies: string[];
   detectedTopic?: string;
+  engine?: string;
 }
 
 export type ExerciseType =

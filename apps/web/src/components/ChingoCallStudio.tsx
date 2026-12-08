@@ -114,6 +114,7 @@ export const ChingoCallStudio: React.FC<ChingoCallStudioProps> = ({
   const [manualText, setManualText] = useState('');
   const [micLevel, setMicLevel] = useState(0);
   const [elapsedSec, setElapsedSec] = useState(0);
+  const [aiEngine, setAiEngine] = useState<string>('gemini-3.5-flash-lite');
   const [callSummary, setCallSummary] = useState<{
     xpEarned: number;
     durationSeconds: number;
@@ -307,6 +308,7 @@ export const ChingoCallStudio: React.FC<ChingoCallStudioProps> = ({
 
         setTurns((prev) => [...prev, resp.userTurn, resp.chingoTurn]);
         setSuggestedReplies(resp.suggestedReplies);
+        if (resp.engine) setAiEngine(resp.engine);
         speakAndThenListen(resp.chingoTurn.text);
       } catch (err) {
         setError(err instanceof Error ? err.message : 'Failed to send turn');
@@ -426,7 +428,7 @@ export const ChingoCallStudio: React.FC<ChingoCallStudioProps> = ({
     });
 
     try {
-      const [{ session, suggestedReplies: initialReplies }] = await Promise.all([
+      const [{ session, suggestedReplies: initialReplies, engine }] = await Promise.all([
         api.startChingoCall({
           courseId: activeCourse.id,
           scenario,
@@ -441,6 +443,7 @@ export const ChingoCallStudio: React.FC<ChingoCallStudioProps> = ({
       setSessionId(session.id);
       setTurns(session.turns);
       setSuggestedReplies(initialReplies);
+      if (engine) setAiEngine(engine);
 
       const openingLine = session.turns[0]?.text;
       if (openingLine) {
@@ -1102,10 +1105,15 @@ export const ChingoCallStudio: React.FC<ChingoCallStudioProps> = ({
 
           {/* Right Live Transcript */}
           <div className="tactile-card rounded-3xl p-5 sm:p-6 flex flex-col justify-between min-h-[460px] max-h-[600px]">
-            <div className="flex items-center justify-between pb-3 border-b border-slate-100 dark:border-slate-700/70">
-              <span className="text-xs font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400">
-                Live Phone Transcript
-              </span>
+            <div className="flex flex-wrap items-center justify-between gap-2 pb-3 border-b border-slate-100 dark:border-slate-700/70">
+              <div className="flex items-center gap-2">
+                <span className="text-xs font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400">
+                  Live Phone Transcript
+                </span>
+                <span className="font-phonetic text-[10px] px-2 py-0.5 rounded-full bg-indigo-50 dark:bg-indigo-950/60 text-indigo-700 dark:text-indigo-300 font-semibold">
+                  {aiEngine}
+                </span>
+              </div>
               <button
                 type="button"
                 onClick={() => setShowTranslations((v) => !v)}

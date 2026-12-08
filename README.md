@@ -44,9 +44,8 @@ triolingo/
 
 Triolingo includes a dedicated **Call Chingo** tab (`ChingoCallStudio`) designed like a real turn-based phone call with **Chingo**, a customizable 20-year-old male bilingual conversation partner:
 
-- **Customizable Buddy & Human/Neural Voice Selection:**
-  - Customize nickname, personality vibe (`Chill Buddy`, `Street Slang`, `Patient Coach`, `Playful Banter`), and SVG avatar colors (hoodie, headphones, hair, skin tone), persisted per user via `PATCH /api/call/chingo-config`.
-  - Choose from 4 voice presets (`Warm & Natural`, `Upbeat & Lively`, `Deep & Chill`, `Clear Tutor`), fine-tune pitch/rate sliders, and pick from ranked system/neural voices (`listRankedVoices` prioritizes Google/Natural/Neural/Siri voices and deprioritizes robotic legacy voices).
+- **Open-Ended Gemini 3.5 Flash Lite Conversations (`server/src/chingo.ts`):** Powered by Google's `gemini-3.5-flash-lite` model (`GEMINI_API_KEY` + `GEMINI_MODEL` in `.env`) so you can talk freely about any topic in **any** selected or imported language (Spanish, Polish, Swedish, German, etc.) without hardcoded sentence limits, while remembering multi-turn history and providing gentle inline grammar corrections (with automatic local fallback if offline).
+- **Customizable Buddy & Human/Neural Voice Selection:** Customize nickname, personality vibe (`Chill Buddy`, `Street Slang`, `Patient Coach`, `Playful Banter`), SVG avatar colors, 4 voice presets, pitch/rate sliders, and ranked human/neural voices (`PATCH /api/call/chingo-config`).
 - **Real-Time Interruption (Barge-In):**
   - **Automatic Mic VAD Barge-In:** Web Audio `AnalyserNode` monitors microphone RMS energy (with echo cancellation) while Chingo is speaking—starting to speak immediately cancels `speechSynthesis`, marks Chingo's turn as `Interrupted`, and switches straight back to `Listening`.
   - **Instant Manual Interrupt:** Clicking **Interrupt & Speak** or pressing `Space` while Chingo is speaking immediately stops TTS playback and drops into listening mode.
