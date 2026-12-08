@@ -1,4 +1,11 @@
-# Triolingo — Full-Stack Language Learning Application
+# you know what lingo but better
+- pros:
+-   free
+-   more features
+-   opensource
+-   you can do basicailly what you want (i suggest importing your own courses)
+- cons:
+-   vibecoded (mostly) (but i understand code so chill i guess)
 
 Triolingo is a decoupled, full-stack language learning web application built with a strict separation between backend REST API, shared domain/validation/SRS logic, and frontend UI—ready for future mobile deployment via React Native / Expo or Capacitor.
 
