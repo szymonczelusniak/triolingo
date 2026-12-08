@@ -1,0 +1,62 @@
+@import "tailwindcss";
+
+@custom-variant dark (&:where(.dark, .dark *));
+
+:root {
+  --bg-canvas: #fafafa;
+  --bg-surface: #ffffff;
+  --bg-subtle: #f1f5f9;
+  --text-primary: #0f172a;
+  --text-secondary: #475569;
+  --border-subtle: #e2e8f0;
+  --brand-indigo: #4f46e5;
+  --brand-indigo-deep: #3b4cca;
+  --brand-coral: #ff6b4a;
+  --semantic-emerald: #10b981;
+  --semantic-amber: #f59e0b;
+  --semantic-rose: #ef4444;
+}
+
+.dark {
+  --bg-canvas: #0f172a;
+  --bg-surface: #1e293b;
+  --bg-subtle: #273449;
+  --text-primary: #f8fafc;
+  --text-secondary: #cbd5e1;
+  --border-subtle: #334155;
+}
+
+body {
+  font-family: 'Inter', system-ui, -apple-system, sans-serif;
+  background-color: var(--bg-canvas);
+  color: var(--text-primary);
+  transition: background-color 0.2s ease, color 0.2s ease;
+}
+
+h1, h2, h3, h4, .font-display {
+  font-family: 'Plus Jakarta Sans', system-ui, -apple-system, sans-serif;
+}
+
+.font-phonetic, code, pre {
+  font-family: 'JetBrains Mono', ui-monospace, SFMono-Regular, monospace;
+}
+
+.tactile-card {
+  background-color: var(--bg-surface);
+  border: 1.5px solid var(--border-subtle);
+  box-shadow: 0 3px 0 0 rgba(15, 23, 42, 0.06);
+}
+
+.dark .tactile-card {
+  box-shadow: 0 3px 0 0 rgba(2, 6, 23, 0.45);
+}
+
+.tactile-btn {
+  box-shadow: 0 4px 0 0 rgba(0, 0, 0, 0.16);
+  transition: transform 0.08s ease, box-shadow 0.08s ease;
+}
+
+.tactile-btn:active:not(:disabled) {
+  transform: translateY(2px);
+  box-shadow: 0 2px 0 0 rgba(0, 0, 0, 0.16);
+}

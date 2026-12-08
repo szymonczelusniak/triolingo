@@ -1,0 +1,25 @@
+# Dependencies
+node_modules/
+
+# Build outputs & caches
+dist/
+*.tsbuildinfo
+.vite/
+coverage/
+
+# Environment & secrets
+.env
+.env.*
+!.env.example
+
+# Local SQLite databases (both dev & live buckets)
+prisma/dev.db*
+prisma/buckets/*.db*
+*.db
+*.db-journal
+
+# OS & Editor artifacts
+.DS_Store
+Thumbs.db
+*.log
+npm-debug.log*

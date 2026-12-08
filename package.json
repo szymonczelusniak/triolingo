@@ -1,0 +1,35 @@
+{
+  "name": "triolingo-monorepo",
+  "version": "1.0.0",
+  "private": true,
+  "workspaces": [
+    "packages/*",
+    "apps/*",
+    "server"
+  ],
+  "scripts": {
+    "dev": "concurrently -n API,WEB -c indigo,coral \"npm run dev:server\" \"npm run dev:web\"",
+    "dev:server": "npm --workspace=server run dev",
+    "dev:web": "npm --workspace=apps/web run dev",
+    "build": "npm --workspace=packages/shared run build && npm --workspace=server run build && npm --workspace=apps/web run build",
+    "db:push": "DATABASE_URL=\"file:./buckets/dev.db\" npx prisma db push && DATABASE_URL=\"file:./buckets/live.db\" npx prisma db push",
+    "db:seed": "npx tsx prisma/seed.ts",
+    "db:reset:dev": "DATABASE_URL=\"file:./buckets/dev.db\" npx prisma db push --force-reset && npx tsx prisma/seed.ts dev",
+    "db:reset:live": "DATABASE_URL=\"file:./buckets/live.db\" npx prisma db push --force-reset && npx tsx prisma/seed.ts live",
+    "db:reset": "npm run db:reset:dev && npm run db:reset:live",
+    "test": "vitest run",
+    "test:watch": "vitest",
+    "lint": "tsc --noEmit -p packages/shared/tsconfig.json && tsc --noEmit -p server/tsconfig.json && tsc --noEmit -p apps/web/tsconfig.json"
+  },
+  "devDependencies": {
+    "@types/node": "^22.10.2",
+    "concurrently": "^9.1.2",
+    "prisma": "^6.6.0",
+    "tsx": "^4.19.3",
+    "typescript": "^5.7.3",
+    "vitest": "^3.1.1"
+  },
+  "dependencies": {
+    "@prisma/client": "^6.6.0"
+  }
+}

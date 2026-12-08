@@ -1,0 +1,18 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" fill="none">
+  <defs>
+    <linearGradient id="tri-indigo" x1="8" y1="8" x2="56" y2="56" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#4F46E5" />
+      <stop offset="100%" stop-color="#3B4CCA" />
+    </linearGradient>
+    <linearGradient id="tri-coral" x1="20" y1="16" x2="56" y2="48" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#FF6B4A" />
+      <stop offset="100%" stop-color="#F59E0B" />
+    </linearGradient>
+  </defs>
+  <rect width="64" height="64" rx="16" fill="#0F172A" />
+  <!-- Three interlocking speech prism bubbles forming a stylized T -->
+  <path d="M12 18C12 14.6863 14.6863 12 18 12H36C39.3137 12 42 14.6863 42 18V26C42 29.3137 39.3137 32 36 32H22L14 38V18H12Z" fill="url(#tri-indigo)" />
+  <path d="M26 20C26 16.6863 28.6863 14 32 14H46C49.3137 14 52 16.6863 52 20V28C52 31.3137 49.3137 34 46 34H42L48 40V34H32C28.6863 34 26 31.3137 26 28V20Z" fill="url(#tri-coral)" fill-opacity="0.92" />
+  <path d="M24 30C24 27.7909 25.7909 26 28 26H36C38.2091 26 40 27.7909 40 30V46C40 49.3137 37.3137 52 34 52H30C26.6863 52 24 49.3137 24 46V30Z" fill="#10B981" fill-opacity="0.92" />
+  <circle cx="32" cy="39" r="3" fill="#FFFFFF" />
+</svg>

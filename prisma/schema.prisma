@@ -1,0 +1,237 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "sqlite"
+  url      = env("DATABASE_URL")
+}
+
+model UserProfile {
+  id                  String   @id @default(cuid())
+  email               String   @unique
+  username            String   @unique
+  passwordHash        String
+  passwordSalt        String
+  displayName         String
+  bio                 String   @default("")
+  nativeLanguage      String   @default("English")
+  cefrGoal            String   @default("B1")
+  avatarColor         String   @default("#4F46E5")
+  preferredTheme      String   @default("light")
+  role                String   @default("learner")
+  bucket              String   @default("live")
+  activeCourseId      String   @default("course-es")
+  chingoConfigJson    String   @default("{}")
+  totalXp             Int      @default(0)
+  dailyXp             Int      @default(0)
+  dailyXpGoal         Int      @default(50)
+  streakDays          Int      @default(0)
+  longestStreak       Int      @default(0)
+  streakFreezes       Int      @default(2)
+  totalMinutesStudied Int      @default(0)
+  lastStudyDate       String?
+  createdAt           DateTime @default(now())
+  updatedAt           DateTime @updatedAt
+
+  sessions       Session[]
+  lessonProgress UserLessonProgress[]
+  srsStates      SrsState[]
+  dailyActivity  DailyActivity[]
+  callSessions   CallSession[]
+  gameScores     GameScore[]
+}
+
+model GameScore {
+  id           String      @id @default(cuid())
+  userId       String
+  gameType     String      @default("krillion")
+  courseId     String
+  score        Int
+  maxCombo     Int         @default(0)
+  wordsCleared Int         @default(0)
+  xpEarned     Int         @default(0)
+  playedAt     DateTime    @default(now())
+  user         UserProfile @relation(fields: [userId], references: [id], onDelete: Cascade)
+}
+
+model CallSession {
+  id              String      @id @default(cuid())
+  userId          String
+  courseId        String
+  languageCode    String
+  scenario        String      @default("casual")
+  cefrLevel       String      @default("A1")
+  status          String      @default("active")
+  durationSeconds Int         @default(0)
+  xpEarned        Int         @default(0)
+  startedAt       DateTime    @default(now())
+  endedAt         DateTime?
+  user            UserProfile @relation(fields: [userId], references: [id], onDelete: Cascade)
+  turns           CallTurn[]
+}
+
+model CallTurn {
+  id          String      @id @default(cuid())
+  sessionId   String
+  order       Int
+  role        String // "user" | "chingo"
+  text        String
+  translation String?
+  correction  String?
+  interrupted Boolean     @default(false)
+  createdAt   DateTime    @default(now())
+  session     CallSession @relation(fields: [sessionId], references: [id], onDelete: Cascade)
+}
+
+model Session {
+  id        String      @id @default(cuid())
+  tokenHash String      @unique
+  userId    String
+  bucket    String      @default("live")
+  userAgent String?
+  expiresAt DateTime
+  createdAt DateTime    @default(now())
+  user      UserProfile @relation(fields: [userId], references: [id], onDelete: Cascade)
+}
+
+model DailyActivity {
+  id             String      @id @default(cuid())
+  userId         String
+  dateKey        String
+  xpEarned       Int         @default(0)
+  minutesStudied Int         @default(0)
+  lessonsCount   Int         @default(0)
+  reviewsCount   Int         @default(0)
+  user           UserProfile @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, dateKey])
+}
+
+model Course {
+  id             String           @id
+  code           String           @unique
+  name           String
+  nativeName     String
+  flagEmoji      String
+  speechLocale   String
+  description    String
+  diacriticsJson String
+  units          Unit[]
+  vocabulary     VocabularyItem[]
+}
+
+model Unit {
+  id          String   @id
+  courseId    String
+  order       Int
+  title       String
+  description String
+  cefrLevel   String
+  theme       String
+  course      Course   @relation(fields: [courseId], references: [id], onDelete: Cascade)
+  lessons     Lesson[]
+}
+
+model Lesson {
+  id               String               @id
+  unitId           String
+  order            Int
+  title            String
+  subtitle         String
+  theme            String
+  estimatedMinutes Int
+  xpReward         Int
+  cefrLevel        String
+  unit             Unit                 @relation(fields: [unitId], references: [id], onDelete: Cascade)
+  exercises        Exercise[]
+  grammarNotes     GrammarNote[]
+  vocabulary       VocabularyItem[]
+  progress         UserLessonProgress[]
+}
+
+model GrammarNote {
+  id           String     @id
+  lessonId     String
+  title        String
+  summary      String
+  explanation  String
+  examplesJson String
+  cefrLevel    String
+  lesson       Lesson     @relation(fields: [lessonId], references: [id], onDelete: Cascade)
+  exercises    Exercise[]
+}
+
+model Exercise {
+  id                   String       @id
+  lessonId             String
+  order                Int
+  type                 String
+  prompt               String
+  instruction          String
+  targetText           String?
+  translation          String?
+  phonetic             String?
+  optionsJson          String?
+  correctAnswer        String
+  acceptedAnswersJson  String?
+  wordBankJson         String?
+  pairsJson            String?
+  dialogueLinesJson    String?
+  grammarNoteId        String?
+  diacriticHelpersJson String?
+  audioText            String?
+  hint                 String?
+  lesson               Lesson       @relation(fields: [lessonId], references: [id], onDelete: Cascade)
+  grammarNote          GrammarNote? @relation(fields: [grammarNoteId], references: [id], onDelete: SetNull)
+}
+
+model VocabularyItem {
+  id                 String     @id
+  courseId           String
+  lessonId           String?
+  term               String
+  translation        String
+  phonetic           String
+  partOfSpeech       String
+  exampleSentence    String
+  exampleTranslation String
+  audioLang          String
+  course             Course     @relation(fields: [courseId], references: [id], onDelete: Cascade)
+  lesson             Lesson?    @relation(fields: [lessonId], references: [id], onDelete: SetNull)
+  srsStates          SrsState[]
+}
+
+model UserLessonProgress {
+  id              String      @id @default(cuid())
+  userId          String
+  lessonId        String
+  completed       Boolean     @default(false)
+  bestScore       Int         @default(0)
+  attempts        Int         @default(0)
+  totalCorrect    Int         @default(0)
+  totalAnswered   Int         @default(0)
+  lastCompletedAt DateTime?
+  user            UserProfile @relation(fields: [userId], references: [id], onDelete: Cascade)
+  lesson          Lesson      @relation(fields: [lessonId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, lessonId])
+}
+
+model SrsState {
+  id                String         @id @default(cuid())
+  userId            String
+  vocabularyId      String
+  easeFactor        Float          @default(2.5)
+  intervalDays      Int            @default(1)
+  repetitions       Int            @default(0)
+  retentionStrength Int            @default(50)
+  nextReviewAt      DateTime       @default(now())
+  lastReviewedAt    DateTime?
+  totalReviews      Int            @default(0)
+  correctReviews    Int            @default(0)
+  user              UserProfile    @relation(fields: [userId], references: [id], onDelete: Cascade)
+  vocabulary        VocabularyItem @relation(fields: [vocabularyId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, vocabularyId])
+}
