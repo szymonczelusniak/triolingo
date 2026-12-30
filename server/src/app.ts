@@ -1,3 +1,5 @@
+import path from 'node:path';
+import { fileURLToPath } from 'node:url';
 import express, { type NextFunction, type Request, type Response } from 'express';
 import cors from 'cors';
 import type { PrismaClient, UserProfile } from '@prisma/client';
@@ -128,6 +130,9 @@ interface AuthedRequest extends Request {
 }
 
 const SESSION_TTL_DAYS = 30;
+const __filename = fileURLToPath(import.meta.url);
+const __dirname = path.dirname(__filename);
+const LOCAL_MEDIA_DIR = path.resolve(__dirname, '../../apps/web/public/media');
 
 const DEV_DEMO_ACCOUNTS: DemoAccountPreset[] = [
   {
@@ -224,6 +229,17 @@ export function createApp() {
   const app = express();
   app.use(cors());
   app.use(express.json());
+  app.use(
+    '/media',
+    express.static(LOCAL_MEDIA_DIR, {
+      setHeaders: (res, filePath) => {
+        if (filePath.endsWith('.mp3')) {
+          res.setHeader('Content-Type', 'audio/mpeg');
+          res.setHeader('Cache-Control', 'public, max-age=31536000, immutable');
+        }
+      },
+    })
+  );
 
   app.get('/api/health', (_req, res) => {
     res.json({

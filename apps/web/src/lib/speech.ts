@@ -2,15 +2,43 @@ import { evaluateTypedAnswer } from '@triolingo/shared';
 
 interface AudioManifest {
   voice?: string;
+  maleVoice?: string;
   entries?: Record<string, string>;
+  carrierEntries?: Record<string, string>;
 }
+
+export type AudioPlaybackEngine = 'neural-mp3' | 'speech-synthesis';
+
+type FallbackListener = (info: { text: string; reason: string }) => void;
 
 const MEDIA_BASE = (import.meta.env.VITE_MEDIA_BASE_URL ?? '/media').replace(/\/+$/, '');
 const MANIFEST_URL = `${MEDIA_BASE}/audio/ko/manifest.json`;
 
 let manifestEntries: Record<string, string> | null = null;
+let carrierEntries: Record<string, string> | null = null;
 let manifestLoadPromise: Promise<Record<string, string>> | null = null;
 let activeAudioEl: HTMLAudioElement | null = null;
+let lastEngine: AudioPlaybackEngine | null = null;
+const fallbackListeners = new Set<FallbackListener>();
+
+export function onAudioFallback(listener: FallbackListener): () => void {
+  fallbackListeners.add(listener);
+  return () => fallbackListeners.delete(listener);
+}
+
+export function getLastAudioEngine(): AudioPlaybackEngine | null {
+  return lastEngine;
+}
+
+function notifyFallback(text: string, reason: string) {
+  lastEngine = 'speech-synthesis';
+  console.warn(
+    `[Triolingo Audio] Falling back to browser speechSynthesis for "${text}" (${reason}).`
+  );
+  for (const listener of fallbackListeners) {
+    listener({ text, reason });
+  }
+}
 
 function buildMediaUrl(relKey: string): string {
   const cleaned = relKey.replace(/^\/+/, '');
@@ -27,31 +55,43 @@ export function loadKoreanAudioManifest(): Promise<Record<string, string>> {
   }
   if (!manifestLoadPromise) {
     manifestLoadPromise = fetch(MANIFEST_URL)
-      .then((res) => (res.ok ? (res.json() as Promise<AudioManifest>) : null))
+      .then((res) => {
+        if (!res.ok) {
+          console.warn(`[Triolingo Audio] Manifest unavailable (${res.status}) at ${MANIFEST_URL}`);
+          return null;
+        }
+        return res.json() as Promise<AudioManifest>;
+      })
       .then((data) => {
         manifestEntries = data?.entries ?? {};
+        carrierEntries = data?.carrierEntries ?? {};
         return manifestEntries;
       })
-      .catch(() => {
+      .catch((err) => {
+        console.warn('[Triolingo Audio] Failed to load Korean audio manifest:', err);
         manifestEntries = {};
+        carrierEntries = {};
         return manifestEntries;
       });
   }
   return manifestLoadPromise;
 }
 
-// Warm manifest in the background on browser load without blocking render
 if (typeof window !== 'undefined') {
   void loadKoreanAudioManifest();
 }
 
-export function resolveKoreanAudioUrlSync(text: string): string | null {
+export function resolveKoreanAudioUrlSync(
+  text: string,
+  variant: 'default' | 'syllable' = 'default'
+): string | null {
   const trimmed = text.normalize('NFC').trim();
   if (!trimmed || !manifestEntries) return null;
-  const relKey =
-    manifestEntries[trimmed] ??
-    manifestEntries[trimmed.replace(/[.,!?]+$/, '')] ??
-    null;
+  if (variant === 'syllable' && carrierEntries?.[trimmed]) {
+    return buildMediaUrl(carrierEntries[trimmed]);
+  }
+  const stripped = trimmed.replace(/[.,!?]+$/, '');
+  const relKey = manifestEntries[trimmed] ?? manifestEntries[stripped] ?? null;
   return relKey ? buildMediaUrl(relKey) : null;
 }
 
@@ -119,22 +159,28 @@ function speakWithBrowserTts(
 
 /**
  * Plays pre-generated neural Korean MP3 via HTMLAudioElement (`playbackRate`
- * wired to `rate`), falling back to browser Web Speech API only on 404/offline.
+ * wired directly to `rate`). Emits a clear console warning & fallback event if
+ * it ever has to drop down to browser `speechSynthesis`.
  */
 export function playKoreanAudio(
   text: string,
   options?: {
     mediaUrl?: string | null;
     rate?: number;
+    variant?: 'default' | 'syllable';
     onStart?: () => void;
     onEnd?: () => void;
+    onEngine?: (engine: AudioPlaybackEngine) => void;
   }
 ): () => void {
   const rate = Math.max(0.5, Math.min(1.5, options?.rate ?? 1.0));
+  const variant = options?.variant ?? 'default';
   const onStart = options?.onStart;
   const onEnd = options?.onEnd;
 
   if (typeof Audio === 'undefined') {
+    notifyFallback(text, 'HTMLAudioElement unavailable');
+    options?.onEngine?.('speech-synthesis');
     return speakWithBrowserTts(text, 'ko-KR', rate, onStart, onEnd);
   }
 
@@ -142,60 +188,54 @@ export function playKoreanAudio(
   let stopFallback: (() => void) | null = null;
   stopActiveAudioElement();
 
-  const tryPlayUrl = (url: string, onFail: () => void) => {
+  const tryPlayUrl = (url: string, onFail: (reason: string) => void) => {
     const audio = new Audio(url);
     audio.playbackRate = rate;
     activeAudioEl = audio;
 
     let failed = false;
-    const handleFail = () => {
+    const handleFail = (reason: string) => {
       if (failed || cancelled) return;
       failed = true;
       if (activeAudioEl === audio) activeAudioEl = null;
-      onFail();
+      onFail(reason);
     };
 
+    audio.onplaying = () => {
+      lastEngine = 'neural-mp3';
+      options?.onEngine?.('neural-mp3');
+    };
     audio.onended = () => {
       if (activeAudioEl === audio) activeAudioEl = null;
       if (!cancelled) onEnd?.();
     };
-    audio.onerror = handleFail;
+    audio.onerror = () => handleFail(`MP3 failed to load/decode (${url})`);
 
     onStart?.();
-    audio.play().catch(handleFail);
+    audio.play().catch((err) => handleFail(`playback rejected (${err?.message ?? url})`));
   };
 
-  const fallbackToSpeech = () => {
+  const fallbackToSpeech = (reason: string) => {
     if (cancelled) return;
+    notifyFallback(text, reason);
+    options?.onEngine?.('speech-synthesis');
     stopFallback = speakWithBrowserTts(text, 'ko-KR', rate, onStart, onEnd);
   };
 
-  const manifestUrl = resolveKoreanAudioUrlSync(text);
-  const candidates = [options?.mediaUrl, manifestUrl].filter(
-    (u, idx, arr): u is string => Boolean(u) && arr.indexOf(u) === idx
-  );
+  const attemptWithManifest = () => {
+    if (cancelled) return;
+    const manifestUrl = resolveKoreanAudioUrlSync(text, variant);
+    if (manifestUrl) {
+      tryPlayUrl(manifestUrl, (reason) => fallbackToSpeech(reason));
+    } else {
+      fallbackToSpeech('no pre-generated MP3 found in manifest');
+    }
+  };
 
-  // If manifest already has a neural MP3 for this Korean text, prefer it over legacy level-based URL
-  if (manifestUrl) {
-    tryPlayUrl(manifestUrl, () => {
-      if (options?.mediaUrl && options.mediaUrl !== manifestUrl) {
-        tryPlayUrl(options.mediaUrl, fallbackToSpeech);
-      } else {
-        fallbackToSpeech();
-      }
-    });
-  } else if (candidates.length > 0) {
-    tryPlayUrl(candidates[0], fallbackToSpeech);
+  if (manifestEntries) {
+    attemptWithManifest();
   } else {
-    void loadKoreanAudioManifest().then(() => {
-      if (cancelled) return;
-      const resolved = resolveKoreanAudioUrlSync(text);
-      if (resolved) {
-        tryPlayUrl(resolved, fallbackToSpeech);
-      } else {
-        fallbackToSpeech();
-      }
-    });
+    void loadKoreanAudioManifest().then(attemptWithManifest);
   }
 
   return () => {
@@ -220,7 +260,7 @@ export function speakText(
 
 export interface PronunciationResult {
   transcript: string;
-  confidence: number; // 0..100
+  confidence: number;
   passed: boolean;
   simulated: boolean;
 }

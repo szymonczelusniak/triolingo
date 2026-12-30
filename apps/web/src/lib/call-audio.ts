@@ -1,4 +1,5 @@
 import type { ChingoVoicePreset } from '@triolingo/shared';
+import { resolveKoreanAudioUrlSync } from './speech';
 
 export const VOICE_PRESETS: Record<
   ChingoVoicePreset,
@@ -310,6 +311,35 @@ export function speakAsChingo(
   let charIndex = 0;
   let completed = false;
   let cancelled = false;
+
+  // Prefer pre-generated neural Korean MP3 when available (e.g. boss openings / common replies)
+  if (lang.toLowerCase().startsWith('ko') && typeof Audio !== 'undefined') {
+    const mp3Url = resolveKoreanAudioUrlSync(text);
+    if (mp3Url) {
+      const audio = new Audio(mp3Url);
+      audio.playbackRate = Math.max(0.5, Math.min(1.5, rate));
+      audio.onended = () => {
+        if (!cancelled && !completed) {
+          completed = true;
+          callbacks.onComplete?.();
+        }
+      };
+      callbacks.onStart?.();
+      audio.play().catch(() => {
+        if (!cancelled) {
+          console.warn(`[Triolingo Audio] Neural MP3 failed in call-audio for "${text}"; falling back.`);
+        }
+      });
+      return {
+        cancel: () => {
+          cancelled = true;
+          audio.pause();
+          return { spokenText: text, wasInterrupted: !completed };
+        },
+      };
+    }
+    console.warn(`[Triolingo Audio] Dynamic Korean reply not in MP3 manifest; using browser speechSynthesis.`);
+  }
 
   if (typeof window === 'undefined' || !('speechSynthesis' in window)) {
     callbacks.onStart?.();

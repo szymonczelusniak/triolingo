@@ -28,7 +28,7 @@ import {
   type MorphologyRole,
 } from '@triolingo/shared';
 import { api } from '../lib/api';
-import { speakText } from '../lib/speech';
+import { onAudioFallback, playKoreanAudio, speakText } from '../lib/speech';
 import { HangulKeyboard } from './HangulKeyboard';
 import { HangulStrokeCanvas } from './HangulStrokeCanvas';
 
@@ -115,6 +115,13 @@ export const HangulLabPage: React.FC<HangulLabPageProps> = ({
   const [bmTranslation, setBmTranslation] = useState('');
   const [bmNote, setBmNote] = useState('');
   const [notice, setNotice] = useState<string | null>(null);
+  const [fallbackWarning, setFallbackWarning] = useState<string | null>(null);
+
+  useEffect(() => {
+    return onAudioFallback(({ text }) => {
+      setFallbackWarning(`Using browser TTS fallback for "${text}" (no pre-generated MP3).`);
+    });
+  }, []);
 
   const loadMastery = useCallback(async () => {
     try {
@@ -262,6 +269,18 @@ export const HangulLabPage: React.FC<HangulLabPageProps> = ({
         </div>
       </div>
 
+      {fallbackWarning && (
+        <div
+          role="status"
+          className="px-4 py-2 rounded-lg border border-[var(--accent-ochre)] bg-[var(--accent-ochre-soft)] text-xs font-medium text-[var(--accent-ochre)] flex items-center justify-between gap-2"
+        >
+          <span>{fallbackWarning}</span>
+          <button type="button" onClick={() => setFallbackWarning(null)} className="underline text-[11px]">
+            Dismiss
+          </button>
+        </div>
+      )}
+
       {notice && (
         <div
           role="status"
@@ -325,7 +344,8 @@ export const HangulLabPage: React.FC<HangulLabPageProps> = ({
                             type="button"
                             onClick={() => {
                               setSelectedJamo(j);
-                              speakText(j.exampleWord, 'ko-KR', speed);
+                              setFallbackWarning(null);
+                              playKoreanAudio(j.glyph, { rate: speed });
                             }}
                             className={`min-h-[56px] rounded-lg border flex flex-col items-center justify-center transition relative ${
                               active
@@ -363,15 +383,46 @@ export const HangulLabPage: React.FC<HangulLabPageProps> = ({
                     {selectedJamo.romanization} {selectedJamo.ipa}
                   </p>
                 </div>
-                <button
-                  type="button"
-                  onClick={() => speakText(selectedJamo.exampleWord, 'ko-KR', speed)}
-                  className="min-h-[44px] inline-flex items-center gap-1.5 px-3 rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-canvas)] text-xs font-medium hover:border-[var(--border-strong)]"
-                  aria-label={`Play example word ${selectedJamo.exampleWord}`}
-                >
-                  <Volume2 className="w-4 h-4" aria-hidden="true" />
-                  <span className="font-hangul">{selectedJamo.exampleWord}</span>
-                </button>
+                <div className="flex flex-wrap justify-end gap-1.5">
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setFallbackWarning(null);
+                      playKoreanAudio(selectedJamo.glyph, { rate: speed });
+                    }}
+                    className="min-h-[38px] inline-flex items-center gap-1 px-2.5 rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-canvas)] text-xs font-medium hover:border-[var(--accent-indigo)]"
+                    aria-label={`Play Korean name for ${selectedJamo.glyph}`}
+                  >
+                    <Volume2 className="w-3.5 h-3.5" aria-hidden="true" />
+                    <span>Name</span>
+                  </button>
+                  {selectedJamo.category.includes('consonant') && (
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setFallbackWarning(null);
+                        playKoreanAudio(selectedJamo.glyph, { rate: speed, variant: 'syllable' });
+                      }}
+                      className="min-h-[38px] inline-flex items-center gap-1 px-2.5 rounded-lg border border-[var(--accent-indigo)]/50 bg-[var(--accent-indigo-soft)] text-[var(--accent-indigo)] text-xs font-semibold"
+                      aria-label={`Play carrier syllable for ${selectedJamo.glyph}`}
+                    >
+                      <Volume2 className="w-3.5 h-3.5" aria-hidden="true" />
+                      <span>Sound</span>
+                    </button>
+                  )}
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setFallbackWarning(null);
+                      playKoreanAudio(selectedJamo.exampleWord, { rate: speed });
+                    }}
+                    className="min-h-[38px] inline-flex items-center gap-1 px-2.5 rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-canvas)] text-xs font-medium hover:border-[var(--border-strong)]"
+                    aria-label={`Play example word ${selectedJamo.exampleWord}`}
+                  >
+                    <Volume2 className="w-3.5 h-3.5" aria-hidden="true" />
+                    <span className="font-hangul">{selectedJamo.exampleWord}</span>
+                  </button>
+                </div>
               </div>
               <p className="text-xs text-[var(--text-secondary)]">
                 Example: <span className="font-hangul font-semibold text-[var(--text-primary)]">{selectedJamo.exampleWord}</span> ({selectedJamo.exampleMeaning})
