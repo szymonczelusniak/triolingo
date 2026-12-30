@@ -3,7 +3,7 @@ import { evaluateTypedAnswer } from '@triolingo/shared';
 export function speakText(
   text: string,
   lang: string,
-  rate: 1.0 | 0.75 = 1.0,
+  rate = 1.0,
   onStart?: () => void,
   onEnd?: () => void
 ): () => void {
@@ -13,10 +13,11 @@ export function speakText(
     return () => globalThis.clearTimeout(timer);
   }
 
+  const safeRate = Math.max(0.5, Math.min(1.5, rate));
   window.speechSynthesis.cancel();
   const utterance = new SpeechSynthesisUtterance(text);
   utterance.lang = lang;
-  utterance.rate = rate;
+  utterance.rate = safeRate;
 
   const voices = window.speechSynthesis.getVoices();
   const matching = voices.find((v) =>
@@ -39,14 +40,59 @@ export function speakText(
   onStart?.();
   window.speechSynthesis.speak(utterance);
 
-  // Fallback timer in case browser headless lacks TTS audio sink
-  const fallbackMs = Math.max(1100, text.length * 75 * (rate === 0.75 ? 1.35 : 1));
+  const fallbackMs = Math.max(1100, (text.length * 80) / safeRate);
   const timer = window.setTimeout(finish, fallbackMs);
 
   return () => {
     window.clearTimeout(timer);
     window.speechSynthesis.cancel();
     finish();
+  };
+}
+
+/**
+ * Attempts to play a pre-generated/R2 audio URL first; falls back automatically
+ * to browser Web Speech API (`ko-KR`) when unavailable or blocked.
+ */
+export function playKoreanAudio(
+  text: string,
+  options?: {
+    mediaUrl?: string | null;
+    rate?: number;
+    onStart?: () => void;
+    onEnd?: () => void;
+  }
+): () => void {
+  const rate = options?.rate ?? 1.0;
+  const onStart = options?.onStart;
+  const onEnd = options?.onEnd;
+
+  if (!options?.mediaUrl || typeof Audio === 'undefined') {
+    return speakText(text, 'ko-KR', rate, onStart, onEnd);
+  }
+
+  let cancelled = false;
+  let stopFallback: (() => void) | null = null;
+  const audio = new Audio(options.mediaUrl);
+  audio.playbackRate = Math.max(0.5, Math.min(1.5, rate));
+
+  const fallback = () => {
+    if (cancelled) return;
+    stopFallback = speakText(text, 'ko-KR', rate, onStart, onEnd);
+  };
+
+  audio.onended = () => {
+    if (!cancelled) onEnd?.();
+  };
+  audio.onerror = fallback;
+
+  onStart?.();
+  audio.play().catch(fallback);
+
+  return () => {
+    cancelled = true;
+    audio.pause();
+    stopFallback?.();
   };
 }
 

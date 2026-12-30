@@ -2,66 +2,249 @@
 
 @custom-variant dark (&:where(.dark, .dark *));
 
+@theme {
+  --color-paper: #f7f6f2;
+  --color-surface: #ffffff;
+  --color-subtle: #efede7;
+  --color-hairline: #e5e3dc;
+  --color-hairline-strong: #c9c5b9;
+  --color-ink: #141413;
+  --color-ink-muted: #59554d;
+
+  --color-brand-indigo: #3b4cca;
+  --color-brand-indigo-hover: #2f3ea8;
+  --color-brand-coral: #e05a47;
+  --color-brand-jade: #1f8a70;
+  --color-brand-ochre: #c88a1e;
+
+  --color-dark-canvas: #121211;
+  --color-dark-surface: #1a1a18;
+  --color-dark-subtle: #232320;
+  --color-dark-hairline: #2a2a27;
+  --color-dark-ink: #f2f1ec;
+
+  --font-sans: 'Inter', 'Plus Jakarta Sans', 'Pretendard Variable', 'Pretendard', 'Noto Sans KR', system-ui, -apple-system, sans-serif;
+  --font-display: 'Plus Jakarta Sans', 'Inter', 'Pretendard Variable', 'Pretendard', 'Noto Sans KR', system-ui, sans-serif;
+  --font-hangul: 'Pretendard Variable', 'Pretendard', 'Noto Sans KR', 'Apple SD Gothic Neo', 'Malgun Gothic', sans-serif;
+  --font-mono: 'JetBrains Mono', ui-monospace, SFMono-Regular, monospace;
+
+  --radius-sm: 6px;
+  --radius-md: 8px;
+  --radius-lg: 10px;
+  --radius-xl: 12px;
+}
+
 :root {
-  --bg-canvas: #fafafa;
+  --bg-canvas: #f7f6f2;
   --bg-surface: #ffffff;
-  --bg-subtle: #f1f5f9;
-  --text-primary: #0f172a;
-  --text-secondary: #475569;
-  --border-subtle: #e2e8f0;
-  --brand-indigo: #4f46e5;
-  --brand-indigo-deep: #3b4cca;
-  --brand-coral: #ff6b4a;
-  --semantic-emerald: #10b981;
-  --semantic-amber: #f59e0b;
-  --semantic-rose: #ef4444;
+  --bg-subtle: #efede7;
+  --text-primary: #141413;
+  --text-secondary: #59554d;
+  --border-subtle: #e5e3dc;
+  --border-strong: #c9c5b9;
+
+  /* AA-verified text accents paired with Korean stationery brand palette */
+  --accent-indigo: #3b4cca;
+  --accent-indigo-fill: #3b4cca;
+  --accent-indigo-soft: #eef0fb;
+  --accent-coral: #b63d2d;
+  --accent-coral-fill: #e05a47;
+  --accent-coral-soft: #fceeea;
+  --accent-jade: #176b56;
+  --accent-jade-fill: #1f8a70;
+  --accent-jade-soft: #e9f5f1;
+  --accent-ochre: #8a5c0f;
+  --accent-ochre-fill: #c88a1e;
+  --accent-ochre-soft: #fbf3e3;
+
+  /* Compatibility aliases for existing components */
+  --brand-indigo: #3b4cca;
+  --brand-indigo-deep: #2f3ea8;
+  --brand-coral: #b63d2d;
+  --semantic-emerald: #176b56;
+  --semantic-amber: #8a5c0f;
+  --semantic-rose: #b63d2d;
 }
 
 .dark {
-  --bg-canvas: #0f172a;
-  --bg-surface: #1e293b;
-  --bg-subtle: #273449;
-  --text-primary: #f8fafc;
-  --text-secondary: #cbd5e1;
-  --border-subtle: #334155;
+  --bg-canvas: #121211;
+  --bg-surface: #1a1a18;
+  --bg-subtle: #232320;
+  --text-primary: #f2f1ec;
+  --text-secondary: #b5b1a7;
+  --border-subtle: #2a2a27;
+  --border-strong: #44443e;
+
+  --accent-indigo: #98a8ff;
+  --accent-indigo-fill: #98a8ff;
+  --accent-indigo-soft: #1f2440;
+  --accent-coral: #f28b76;
+  --accent-coral-fill: #e05a47;
+  --accent-coral-soft: #361d18;
+  --accent-jade: #6fd1b8;
+  --accent-jade-fill: #1f8a70;
+  --accent-jade-soft: #152e28;
+  --accent-ochre: #ecc06d;
+  --accent-ochre-fill: #c88a1e;
+  --accent-ochre-soft: #302410;
+
+  --brand-indigo: #98a8ff;
+  --brand-indigo-deep: #7f92ff;
+  --brand-coral: #f28b76;
+  --semantic-emerald: #6fd1b8;
+  --semantic-amber: #ecc06d;
+  --semantic-rose: #f28b76;
 }
 
-html, body {
+html,
+body {
   overflow-x: hidden;
   width: 100%;
+  background-color: var(--bg-canvas);
+  color: var(--text-primary);
 }
 
 body {
-  font-family: 'Inter', system-ui, -apple-system, sans-serif;
-  background-color: var(--bg-canvas);
-  color: var(--text-primary);
-  transition: background-color 0.2s ease, color 0.2s ease;
+  font-family:
+    'Inter',
+    'Pretendard Variable',
+    'Pretendard',
+    'Noto Sans KR',
+    system-ui,
+    -apple-system,
+    sans-serif;
+  line-height: 1.5;
+  transition:
+    background-color 150ms ease,
+    color 150ms ease;
 }
 
-h1, h2, h3, h4, .font-display {
-  font-family: 'Plus Jakarta Sans', system-ui, -apple-system, sans-serif;
+h1,
+h2,
+h3,
+h4,
+.font-display {
+  font-family:
+    'Plus Jakarta Sans',
+    'Inter',
+    'Pretendard Variable',
+    'Pretendard',
+    'Noto Sans KR',
+    system-ui,
+    sans-serif;
+  letter-spacing: -0.02em;
 }
 
-.font-phonetic, code, pre {
+.font-hangul {
+  font-family:
+    'Pretendard Variable',
+    'Pretendard',
+    'Noto Sans KR',
+    'Apple SD Gothic Neo',
+    'Malgun Gothic',
+    sans-serif;
+  line-height: 1.55;
+}
+
+.font-phonetic,
+.font-mono-num,
+code,
+pre {
   font-family: 'JetBrains Mono', ui-monospace, SFMono-Regular, monospace;
+  font-variant-numeric: tabular-nums;
 }
 
+@layer base {
+  a[href],
+  button:not(:disabled),
+  summary,
+  select:not(:disabled),
+  label[for],
+  input[type='checkbox']:not(:disabled),
+  input[type='radio']:not(:disabled),
+  [role='button']:not([aria-disabled='true']),
+  [role='tab']:not([aria-disabled='true']),
+  [role='switch']:not([aria-disabled='true']) {
+    cursor: pointer;
+  }
+
+  button:disabled,
+  select:disabled,
+  input:disabled,
+  textarea:disabled,
+  [aria-disabled='true'] {
+    cursor: not-allowed;
+  }
+
+  :focus-visible {
+    outline: 2px solid var(--accent-indigo);
+    outline-offset: 2px;
+  }
+}
+
+/* Flat tactile hairline surfaces with restrained 150ms state transitions */
+.editorial-card,
 .tactile-card {
   background-color: var(--bg-surface);
-  border: 1.5px solid var(--border-subtle);
-  box-shadow: 0 3px 0 0 rgba(15, 23, 42, 0.06);
+  border: 1px solid var(--border-subtle);
+  box-shadow: none;
+  border-radius: 10px;
 }
 
-.dark .tactile-card {
-  box-shadow: 0 3px 0 0 rgba(2, 6, 23, 0.45);
+.editorial-subcard {
+  background-color: var(--bg-subtle);
+  border: 1px solid var(--border-subtle);
+  border-radius: 8px;
 }
 
 .tactile-btn {
-  box-shadow: 0 4px 0 0 rgba(0, 0, 0, 0.16);
-  transition: transform 0.08s ease, box-shadow 0.08s ease;
+  border: 1px solid transparent;
+  box-shadow: none;
+  border-radius: 8px;
+  transition:
+    background-color 150ms ease,
+    border-color 150ms ease,
+    color 150ms ease;
 }
 
 .tactile-btn:active:not(:disabled) {
-  transform: translateY(2px);
-  box-shadow: 0 2px 0 0 rgba(0, 0, 0, 0.16);
+  transform: translateY(1px);
+}
+
+/* Morphology color tokens for Korean grammar deconstructor */
+.morph-topic {
+  background-color: var(--accent-indigo-soft);
+  color: var(--accent-indigo);
+  border-color: color-mix(in srgb, var(--accent-indigo) 32%, transparent);
+}
+.morph-object {
+  background-color: var(--accent-coral-soft);
+  color: var(--accent-coral);
+  border-color: color-mix(in srgb, var(--accent-coral) 32%, transparent);
+}
+.morph-verb {
+  background-color: var(--accent-jade-soft);
+  color: var(--accent-jade);
+  border-color: color-mix(in srgb, var(--accent-jade) 32%, transparent);
+}
+.morph-honorific {
+  background-color: var(--accent-ochre-soft);
+  color: var(--accent-ochre);
+  border-color: color-mix(in srgb, var(--accent-ochre) 38%, transparent);
+}
+.morph-ending {
+  background-color: var(--bg-subtle);
+  color: var(--text-primary);
+  border-color: var(--border-strong);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
 }

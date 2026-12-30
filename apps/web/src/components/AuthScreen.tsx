@@ -41,7 +41,7 @@ export const AuthScreen: React.FC<AuthScreenProps> = ({ onAuthenticated }) => {
   const [username, setUsername] = useState('');
   const [nativeLanguage, setNativeLanguage] = useState('English');
   const [cefrGoal, setCefrGoal] = useState<CefrLevel>('B1');
-  const [activeCourseId, setActiveCourseId] = useState('course-es');
+  const [activeCourseId, setActiveCourseId] = useState('course-ko');
   const [dailyXpGoal, setDailyXpGoal] = useState(50);
   const [avatarColor, setAvatarColor] = useState('#4F46E5');
   const [bio, setBio] = useState('');
@@ -462,11 +462,9 @@ export const AuthScreen: React.FC<AuthScreenProps> = ({ onAuthenticated }) => {
                   <select
                     value={activeCourseId}
                     onChange={(e) => setActiveCourseId(e.target.value)}
-                    className="w-full px-3 py-2.5 rounded-xl border-2 border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-sm"
+                    className="w-full px-3 py-2.5 rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-surface)] text-sm text-[var(--text-primary)]"
                   >
-                    <option value="course-es">🇪🇸 Spanish</option>
-                    <option value="course-pl">🇵🇱 Polish</option>
-                    <option value="course-sv">🇸🇪 Swedish</option>
+                    <option value="course-ko">Korean (한국어)</option>
                   </select>
                 </div>
                 <div>
