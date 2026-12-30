@@ -1,9 +1,76 @@
 import { evaluateTypedAnswer } from '@triolingo/shared';
 
-export function speakText(
+interface AudioManifest {
+  voice?: string;
+  entries?: Record<string, string>;
+}
+
+const MEDIA_BASE = (import.meta.env.VITE_MEDIA_BASE_URL ?? '/media').replace(/\/+$/, '');
+const MANIFEST_URL = `${MEDIA_BASE}/audio/ko/manifest.json`;
+
+let manifestEntries: Record<string, string> | null = null;
+let manifestLoadPromise: Promise<Record<string, string>> | null = null;
+let activeAudioEl: HTMLAudioElement | null = null;
+
+function buildMediaUrl(relKey: string): string {
+  const cleaned = relKey.replace(/^\/+/, '');
+  if (cleaned.startsWith('http://') || cleaned.startsWith('https://')) {
+    return cleaned;
+  }
+  return `${MEDIA_BASE}/${cleaned}`;
+}
+
+export function loadKoreanAudioManifest(): Promise<Record<string, string>> {
+  if (manifestEntries) return Promise.resolve(manifestEntries);
+  if (typeof window === 'undefined' || typeof fetch === 'undefined') {
+    return Promise.resolve({});
+  }
+  if (!manifestLoadPromise) {
+    manifestLoadPromise = fetch(MANIFEST_URL)
+      .then((res) => (res.ok ? (res.json() as Promise<AudioManifest>) : null))
+      .then((data) => {
+        manifestEntries = data?.entries ?? {};
+        return manifestEntries;
+      })
+      .catch(() => {
+        manifestEntries = {};
+        return manifestEntries;
+      });
+  }
+  return manifestLoadPromise;
+}
+
+// Warm manifest in the background on browser load without blocking render
+if (typeof window !== 'undefined') {
+  void loadKoreanAudioManifest();
+}
+
+export function resolveKoreanAudioUrlSync(text: string): string | null {
+  const trimmed = text.normalize('NFC').trim();
+  if (!trimmed || !manifestEntries) return null;
+  const relKey =
+    manifestEntries[trimmed] ??
+    manifestEntries[trimmed.replace(/[.,!?]+$/, '')] ??
+    null;
+  return relKey ? buildMediaUrl(relKey) : null;
+}
+
+function stopActiveAudioElement() {
+  if (activeAudioEl) {
+    try {
+      activeAudioEl.pause();
+      activeAudioEl.src = '';
+    } catch {
+      // ignore teardown errors
+    }
+    activeAudioEl = null;
+  }
+}
+
+function speakWithBrowserTts(
   text: string,
   lang: string,
-  rate = 1.0,
+  rate: number,
   onStart?: () => void,
   onEnd?: () => void
 ): () => void {
@@ -51,8 +118,8 @@ export function speakText(
 }
 
 /**
- * Attempts to play a pre-generated/R2 audio URL first; falls back automatically
- * to browser Web Speech API (`ko-KR`) when unavailable or blocked.
+ * Plays pre-generated neural Korean MP3 via HTMLAudioElement (`playbackRate`
+ * wired to `rate`), falling back to browser Web Speech API only on 404/offline.
  */
 export function playKoreanAudio(
   text: string,
@@ -63,37 +130,92 @@ export function playKoreanAudio(
     onEnd?: () => void;
   }
 ): () => void {
-  const rate = options?.rate ?? 1.0;
+  const rate = Math.max(0.5, Math.min(1.5, options?.rate ?? 1.0));
   const onStart = options?.onStart;
   const onEnd = options?.onEnd;
 
-  if (!options?.mediaUrl || typeof Audio === 'undefined') {
-    return speakText(text, 'ko-KR', rate, onStart, onEnd);
+  if (typeof Audio === 'undefined') {
+    return speakWithBrowserTts(text, 'ko-KR', rate, onStart, onEnd);
   }
 
   let cancelled = false;
   let stopFallback: (() => void) | null = null;
-  const audio = new Audio(options.mediaUrl);
-  audio.playbackRate = Math.max(0.5, Math.min(1.5, rate));
+  stopActiveAudioElement();
 
-  const fallback = () => {
+  const tryPlayUrl = (url: string, onFail: () => void) => {
+    const audio = new Audio(url);
+    audio.playbackRate = rate;
+    activeAudioEl = audio;
+
+    let failed = false;
+    const handleFail = () => {
+      if (failed || cancelled) return;
+      failed = true;
+      if (activeAudioEl === audio) activeAudioEl = null;
+      onFail();
+    };
+
+    audio.onended = () => {
+      if (activeAudioEl === audio) activeAudioEl = null;
+      if (!cancelled) onEnd?.();
+    };
+    audio.onerror = handleFail;
+
+    onStart?.();
+    audio.play().catch(handleFail);
+  };
+
+  const fallbackToSpeech = () => {
     if (cancelled) return;
-    stopFallback = speakText(text, 'ko-KR', rate, onStart, onEnd);
+    stopFallback = speakWithBrowserTts(text, 'ko-KR', rate, onStart, onEnd);
   };
 
-  audio.onended = () => {
-    if (!cancelled) onEnd?.();
-  };
-  audio.onerror = fallback;
+  const manifestUrl = resolveKoreanAudioUrlSync(text);
+  const candidates = [options?.mediaUrl, manifestUrl].filter(
+    (u, idx, arr): u is string => Boolean(u) && arr.indexOf(u) === idx
+  );
 
-  onStart?.();
-  audio.play().catch(fallback);
+  // If manifest already has a neural MP3 for this Korean text, prefer it over legacy level-based URL
+  if (manifestUrl) {
+    tryPlayUrl(manifestUrl, () => {
+      if (options?.mediaUrl && options.mediaUrl !== manifestUrl) {
+        tryPlayUrl(options.mediaUrl, fallbackToSpeech);
+      } else {
+        fallbackToSpeech();
+      }
+    });
+  } else if (candidates.length > 0) {
+    tryPlayUrl(candidates[0], fallbackToSpeech);
+  } else {
+    void loadKoreanAudioManifest().then(() => {
+      if (cancelled) return;
+      const resolved = resolveKoreanAudioUrlSync(text);
+      if (resolved) {
+        tryPlayUrl(resolved, fallbackToSpeech);
+      } else {
+        fallbackToSpeech();
+      }
+    });
+  }
 
   return () => {
     cancelled = true;
-    audio.pause();
+    stopActiveAudioElement();
     stopFallback?.();
   };
+}
+
+export function speakText(
+  text: string,
+  lang: string,
+  rate = 1.0,
+  onStart?: () => void,
+  onEnd?: () => void
+): () => void {
+  if (lang.toLowerCase().startsWith('ko')) {
+    return playKoreanAudio(text, { rate, onStart, onEnd });
+  }
+  return speakWithBrowserTts(text, lang, rate, onStart, onEnd);
 }
 
 export interface PronunciationResult {
@@ -130,7 +252,6 @@ export function startPronunciationCheck(
   const Recognition = win.SpeechRecognition || win.webkitSpeechRecognition;
 
   if (!Recognition) {
-    // Graceful simulated pronunciation studio for browsers without SpeechRecognition
     onStatusChange?.(true);
     const timer = window.setTimeout(() => {
       onStatusChange?.(false);
@@ -180,7 +301,6 @@ export function startPronunciationCheck(
     if (!settled) {
       settled = true;
       onStatusChange?.(false);
-      // Graceful fallback if mic permission is unavailable in sandbox/local demo
       onResult({
         transcript: expectedText,
         confidence: 89,

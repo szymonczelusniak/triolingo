@@ -66,6 +66,45 @@ export function resolveMediaAsset(
   };
 }
 
+export interface CategoryMediaSpec {
+  language?: string;
+  category: 'jamo' | 'words' | 'sentences';
+  id: string;
+  ext?: 'mp3' | 'ogg' | 'json';
+}
+
+export function buildCategoryAudioKey(spec: CategoryMediaSpec): string {
+  const lang = (spec.language ?? 'ko').toLowerCase();
+  const id = spec.id.replace(/[^a-zA-Z0-9_-]/g, '');
+  const ext = spec.ext ?? 'mp3';
+  return `audio/${lang}/${spec.category}/${id}.${ext}`;
+}
+
+export function resolveCategoryMediaAsset(
+  spec: CategoryMediaSpec,
+  env: NodeJS.ProcessEnv = process.env
+): MediaAssetDTO {
+  const key = buildCategoryAudioKey(spec);
+  const provider = getMediaProvider(env);
+
+  if (provider === 'r2') {
+    const base = (env.R2_PUBLIC_BASE_URL ?? 'https://media.triolingo.app').replace(/\/+$/, '');
+    return {
+      provider: 'r2',
+      key,
+      url: `${base}/${key}`,
+      cacheControl: MEDIA_IMMUTABLE_CACHE_CONTROL,
+    };
+  }
+
+  return {
+    provider: 'local',
+    key,
+    url: `/media/${key}`,
+    cacheControl: MEDIA_IMMUTABLE_CACHE_CONTROL,
+  };
+}
+
 export function getMediaStorageStatus(
   env: NodeJS.ProcessEnv = process.env
 ): MediaStorageStatusDTO {
