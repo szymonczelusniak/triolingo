@@ -247,12 +247,88 @@ Returns high scores overall and per mode, recent runs, and bucket-scoped leaderb
 
 ### Additional Korean Edition Endpoints
 
-| Method | Path | Auth | Purpose |
-| --- | --- | --- | --- |
-| `GET` | `/api/hangame/pool` | Yes | Full Korean Words (`단어`) & Sentences (`문장`) pool with `mediaStorage` URLs and user `missCount`. |
-| `POST` | `/api/hangame/session` | Yes | Persists infinite sandbox session logs (`mode`, `contentType`, `completedCount`, `correctCount`, `missedItems`) into `HangameSandboxLog`, updates `DailyActivity` & XP. |
-| `GET` / `POST` | `/api/hangul/mastery` | Yes | Lists / upserts per-jamo stroke accuracy and mastery status. |
-| `GET` / `POST` | `/api/bookmarks` | Yes | Lists / creates custom vocabulary & grammar pins with mnemonics. |
-| `PATCH` / `DELETE` | `/api/bookmarks/:id` | Yes | Edits note mnemonic / deletes a saved pin. |
-| `GET` | `/api/media/status` | No | Exposes active media storage provider (`local` vs `r2`), key pattern, and fallback mode. |
+See full typed contracts below in Sections 5–8. All DTOs are exported from `@triolingo/shared` (`packages/shared/src/koreanLab.ts`, `hangameSandbox.ts`, and `media.ts`).
+
+---
+
+## 5. Hangul Lab Mastery Endpoints (`/api/hangul/mastery`)
+
+### `GET /api/hangul/mastery`
+- **Auth:** Required
+- **Response (`200 OK`):** `HangulMasteryListResponseDTO` (`{ mastery: HangulMasteryDTO[] }`)
+- Ordered by `lastPracticedAt DESC`, scoped to authenticated user & bucket.
+
+### `POST /api/hangul/mastery`
+- **Auth:** Required
+- **Request Schema:** `UpsertHangulMasterySchema` (`{ jamo, category, accuracy: 0..100 }`)
+- **Response (`201 Created`):** `HangulMasteryResponseDTO` (`{ entry: HangulMasteryDTO }`)
+- **Behavior:** Increments `practiceCount`, retains `Math.max(bestAccuracy, accuracy)`, sets `mastered = bestAccuracy >= 70`.
+
+---
+
+## 6. Vocabulary & Grammar Bookmark Pins (`/api/bookmarks`)
+
+### `GET /api/bookmarks`
+- **Auth:** Required
+- **Response (`200 OK`):** `BookmarkListResponseDTO` (`{ bookmarks: BookmarkPinDTO[] }`)
+
+### `POST /api/bookmarks`
+- **Auth:** Required
+- **Request Schema:** `CreateBookmarkSchema` (`{ itemType: 'vocab' | 'grammar' | 'phrase', itemKey, term, translation, romanization?, note? }`)
+- **Response (`201 Created`):** `BookmarkResponseDTO` (`{ bookmark: BookmarkPinDTO }`)
+- **Behavior:** Upserts by `(userId, itemKey)`.
+
+### `PATCH /api/bookmarks/:id`
+- **Auth:** Required (owner only; `404` otherwise)
+- **Request Schema:** `UpdateBookmarkSchema` (`{ note }`)
+- **Response (`200 OK`):** `BookmarkResponseDTO`
+
+### `DELETE /api/bookmarks/:id`
+- **Auth:** Required (owner only; `404` otherwise)
+- **Response (`200 OK`):** `BookmarkDeleteResponseDTO` (`{ ok: true }`)
+
+---
+
+## 7. Hangame Infinite Sandbox Endpoints (`/api/hangame/pool`, `POST /api/hangame/session`)
+
+### `GET /api/hangame/pool`
+- **Auth:** Required
+- **Response (`200 OK`):** `HangameSandboxPoolResponseDTO`
+  - `courseId`: `"course-ko"`
+  - `words`: `HangameSandboxItemDTO[]` (`id: "word:<vocabId>"`, `contentType: "words"`, `target`, `romanization`, `translation`, `audioUrl`, `missCount`)
+  - `sentences`: `HangameSandboxItemDTO[]` (`id: "sent:<vocabId>"`, `contentType: "sentences"`, `target`, `romanization`, `translation`, `audioUrl`, `missCount`)
+- **Behavior:** `audioUrl` resolves through `mediaStorage.ts` (`audio/ko/a1/{vocabId}_1.0.mp3`). `missCount` aggregates historical misses from the user's `HangameSandboxLog` rows.
+
+### `POST /api/hangame/session`
+- **Auth:** Required
+- **Request Schema:** `SubmitHangameSandboxSessionSchema` (`{ mode: 'listen_write' | 'listen_trace' | 'boxed_fill', contentType: 'words' | 'sentences', completedCount, correctCount, streakBest, durationSeconds, missedItems }`)
+- **Response (`201 Created`):** `HangameSandboxSessionSubmitResponseDTO` (`{ saved: true, xpEarned, stats }`)
+- **Behavior:** Persists into `HangameSandboxLog`, updates `DailyActivity` and XP (server-bounded `5..60`), feeds `/stats` heatmap, 6-skill accuracy split, and weak-spot diagnostics.
+
+---
+
+## 8. Media Storage Status & Enriched Stats Analytics
+
+### `GET /api/media/status`
+- **Auth:** Public (no secrets exposed)
+- **Response (`200 OK`):** `MediaStorageStatusDTO`
+  ```json
+  {
+    "provider": "local | r2",
+    "bucketConfigured": false,
+    "publicBaseUrlConfigured": false,
+    "keyPattern": "audio/ko/{level}/{vocabId}_{speed}.mp3",
+    "cacheControl": "public, max-age=31536000, immutable",
+    "fallback": "web-speech-api (ko-KR)"
+  }
+  ```
+
+### Enriched `GET /api/stats/overview` Optional Fields (`KoreanStatsOverviewDTO`)
+- `heatmap`: `HeatmapCellDTO[]` (84 cells = 12 weeks, `level: 0 | 1 | 2 | 3 | 4`)
+- `hangulMasterySummary`: `HangulMasterySummaryDTO` (`totalJamo`, `masteredJamo`, `consonantsMastered/Total`, `vowelsMastered/Total`, `batchimTotal`, `grammarRulesUnlocked`)
+- `srsBreakdown`: `SrsBreakdownDTO` (`retentionRate`, `averageEaseFactor`, `matureCards`, `learningCards`, `newCards`)
+- `forecast7d`: `SrsForecastPointDTO[]` (7 days starting today)
+- `skillAccuracy`: `SkillAccuracySplitDTO` (`reading`, `listening`, `writing`, `grammar`, `speaking`, `hangame`)
+- `weakSpots`: `WeakSpotDTO[]` (top 5 most-missed Korean items across Hangame and SRS)
+- `totalHoursStudied`: `number` (1 decimal place)
 
