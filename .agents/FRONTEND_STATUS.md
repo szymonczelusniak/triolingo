@@ -2,7 +2,7 @@
 
 - **Owner Scope:** `apps/web/` (and frontend tests)
 - **Last Updated:** 2026-12-30
-- **Overall State:** `DONE — Batch 1 (FE-01..FE-04) & Batch 2 (FE-05..FE-08) complete, typechecked, built, and unit-tested`
+- **Overall State:** `IDLE — Queue complete (FE-01..FE-08 DONE; awaiting Batch 3 / Director E2E pass)`
 
 ## Queue Progress
 | Task ID | Status | Summary / Notes |

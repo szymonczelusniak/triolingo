@@ -1,7 +1,7 @@
 # Backend Status — Triolingo (Korean Edition)
 
-**Status:** COMPLETE — Batch 1 (`BE-01`..`BE-04`) and Batch 2 (`BE-05`..`BE-08`) all implemented and verified
-**Updated:** 2026-12-30
+**Status:** IDLE (QUEUE COMPLETE) — Batch 1 (`BE-01`..`BE-04`) and Batch 2 (`BE-05`..`BE-08`) complete; awaiting Director sync & Batch 3 queue
+**Updated:** 2026-12-30 (verified at `4add0c1`)
 
 ## Tasks Completed
 
@@ -50,9 +50,10 @@
 | `POST` | `/api/hangame/session` | `201`, `400`, `401` | Clamps `correctCount <= completedCount`, bounds `xpEarned` (`5..60`), returns `HangameSandboxSessionSubmitResponseDTO`. |
 | `GET` | `/api/stats/overview` | `200`, `400`, `401` | UTC-safe labels, deterministic `weakSpots` tie-breaking, verified 84-cell heatmap & 7-day forecast zero-states. |
 
-## Test Pass/Fail Summary
+## Test Pass/Fail Summary (Verified at `4add0c1`)
 - **`tsc --noEmit -p server/tsconfig.json`:** PASS (0 errors)
-- **`vitest run`:** **14/14 test files passed — 68/68 tests passed** (17.11s)
+- **`vitest run`:** **15/15 test files passed — 77/77 tests passed** (15.80s)
+  - `tests/master-fixes.test.ts` (9/9)
   - `tests/korean-arena.test.ts` (3/3)
   - `tests/bookmarks-mastery.test.ts` (2/2)
   - `tests/hangame-sandbox-api.test.ts` (2/2)
@@ -70,4 +71,5 @@
 - All automated tests ran strictly against the `dev` bucket (`prisma/buckets/dev.db`). `live.db` was never mutated by tests.
 
 ## Blockers & Contract Change Requests
-- None. All contracts in `packages/shared/` and `docs/API_CONTRACT.md` aligned cleanly.
+- No technical blockers or contract change requests.
+- **Queue Note for Director:** `BE-05`..`BE-08` are already implemented and committed, though still labeled `READY` in `.agents/TASKS.md`, and no `BE-09+` tasks exist yet. Please mark `BE-05`..`BE-08` as `DONE` and queue Batch 3 tasks if needed.
