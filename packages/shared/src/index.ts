@@ -6,3 +6,7 @@ export * from './korean.js';
 export * from './koreanLab.js';
 export * from './hangameSandbox.js';
 export * from './media.js';
+export * from './jamoBank.js';
+export * from './strokeGrader.js';
+export * from './shop.js';
+export * from './resources.js';

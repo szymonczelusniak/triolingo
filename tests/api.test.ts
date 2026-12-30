@@ -19,6 +19,11 @@ beforeAll(async () => {
   await devPrisma.unitTestAttempt.deleteMany({ where: { userId: 'dev-user-1' } });
   await devPrisma.courseExamAttempt.deleteMany({ where: { userId: 'dev-user-1' } });
   await devPrisma.challengeAttempt.deleteMany({ where: { userId: 'dev-user-1' } });
+  // Ensure at least one seeded Spanish SRS card is due so queue/review test is idempotent
+  await devPrisma.srsState.updateMany({
+    where: { userId: 'dev-user-1', vocabulary: { courseId: 'course-es' } },
+    data: { nextReviewAt: new Date(Date.now() - 60 * 60 * 1000) },
+  });
   // Delete GEMINI_API_KEY after Prisma loads .env so API integration tests stay deterministic and offline
   delete process.env.GEMINI_API_KEY;
   const app = createApp();

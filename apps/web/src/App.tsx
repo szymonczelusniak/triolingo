@@ -3,6 +3,7 @@ import {
   BarChart3,
   Brain,
   Compass,
+  FileText,
   Flame,
   Gamepad2,
   Library,
@@ -10,18 +11,23 @@ import {
   PenTool,
   PhoneCall,
   Shield,
+  ShoppingBag,
   Sun,
   Swords,
   User,
+  X,
   Zap,
 } from 'lucide-react';
 import {
+  DEFAULT_EQUIPPED_COSMETICS,
   KOREAN_COURSE_ID,
+  SHOP_CATALOG,
   type AccountLevelDTO,
   type AuthSessionResponse,
   type CourseDTO,
   type CourseExamDTO,
   type DataBucket,
+  type EquippedCosmeticsDTO,
   type LessonDetailDTO,
   type LessonSummaryDTO,
   type UnitDTO,
@@ -41,6 +47,8 @@ import { ProfileView } from './components/ProfileView';
 import { KokoaCallStudio } from './components/KokoaCallStudio';
 import { HangulLabPage } from './components/HangulLabPage';
 import { HangamePage } from './components/HangamePage';
+import { ShopPage } from './components/ShopPage';
+import { ResourcesPage } from './components/ResourcesPage';
 import { LibraryView } from './components/LibraryView';
 import { UnitTestRunner } from './components/UnitTestRunner';
 import { CourseExamRunner } from './components/CourseExamRunner';
@@ -61,6 +69,10 @@ export const App: React.FC = () => {
   const [activeUnitTest, setActiveUnitTest] = useState<UnitTestDTO | null>(null);
   const [activeCourseExam, setActiveCourseExam] = useState<CourseExamDTO | null>(null);
   const [weakSpotTargets, setWeakSpotTargets] = useState<string[]>([]);
+  const [fullscreenGame, setFullscreenGame] = useState(false);
+  const [equippedCosmetics, setEquippedCosmetics] = useState<EquippedCosmeticsDTO>(
+    DEFAULT_EQUIPPED_COSMETICS
+  );
   const [levelUpBanner, setLevelUpBanner] = useState<{
     levelInfo: AccountLevelDTO;
     previousLevel: number;
@@ -68,6 +80,25 @@ export const App: React.FC = () => {
   const prevLevelRef = useRef<number | null>(null);
   const [initializing, setInitializing] = useState(true);
   const [error, setError] = useState<string | null>(null);
+
+  const handleExitFullscreenGame = useCallback(() => {
+    if (window.confirm('Exit active game session and return to Triolingo navigation?')) {
+      setFullscreenGame(false);
+      navigate('learn');
+    }
+  }, [navigate]);
+
+  useEffect(() => {
+    if (!fullscreenGame) return;
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') {
+        e.preventDefault();
+        handleExitFullscreenGame();
+      }
+    };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, [fullscreenGame, handleExitFullscreenGame]);
 
   const handleStatsUpdated = useCallback((nextStats: UserStatsDTO) => {
     const prevLvl = prevLevelRef.current;
@@ -95,6 +126,10 @@ export const App: React.FC = () => {
     setStats(me.stats);
     setDarkMode(me.user.preferredTheme === 'dark');
     setCourses(coursesData);
+    api
+      .getShop()
+      .then((s) => setEquippedCosmetics(s.equipped))
+      .catch(() => {});
   }, []);
 
   useEffect(() => {
@@ -270,12 +305,17 @@ export const App: React.FC = () => {
     { id: 'review', label: 'Anki', icon: Brain, badge: stats.dueSrsCount },
     { id: 'arena', label: 'Arena', icon: Swords },
     { id: 'stats', label: 'Stats', icon: BarChart3 },
+    { id: 'resources', label: 'Resources', icon: FileText },
+    { id: 'shop', label: 'Shop', icon: ShoppingBag },
     { id: 'library', label: 'Library', icon: Library },
     { id: 'profile', label: 'Profile', icon: User },
   ];
 
   const isDev = user.role === 'developer';
   const inModalActivity = Boolean(activeLesson || activeUnitTest || activeCourseExam);
+  const hideChrome = inModalActivity || fullscreenGame;
+  const activeTitleItem = SHOP_CATALOG.find((i) => i.id === equippedCosmetics.title);
+  const activeFrameItem = SHOP_CATALOG.find((i) => i.id === equippedCosmetics.frame);
 
   const userInitials =
     user.displayName
@@ -286,8 +326,26 @@ export const App: React.FC = () => {
       .join('') || 'KR';
 
   return (
-    <div className="min-h-screen w-full flex flex-col overflow-x-hidden bg-[var(--bg-canvas)] text-[var(--text-primary)]">
-      {/* Top Editorial Header */}
+    <div className="min-h-[100dvh] w-full flex flex-col overflow-x-hidden bg-[var(--bg-canvas)] text-[var(--text-primary)]">
+      {/* Minimal floating Exit HUD during distraction-free fullscreen game mode */}
+      {fullscreenGame && (
+        <div className="sticky top-0 z-50 border-b border-[var(--border-subtle)] bg-[var(--bg-surface)] px-4 py-2 flex items-center justify-between gap-2">
+          <span className="text-xs font-semibold text-[var(--text-secondary)]">
+            Focus Game Mode
+          </span>
+          <button
+            type="button"
+            onClick={handleExitFullscreenGame}
+            className="min-h-[36px] inline-flex items-center gap-1.5 px-3 rounded-lg border border-[var(--border-strong)] bg-[var(--bg-canvas)] text-xs font-semibold text-[var(--text-primary)] hover:border-[var(--accent-coral)]"
+          >
+            <X className="w-3.5 h-3.5" aria-hidden="true" />
+            <span>Exit (Esc)</span>
+          </button>
+        </div>
+      )}
+
+      {/* Top Editorial Header (hidden during active fullscreen game) */}
+      {!fullscreenGame && (
       <header className="sticky top-0 z-40 border-b border-[var(--border-subtle)] bg-[var(--bg-surface)]">
         <div className="max-w-6xl w-full mx-auto px-4 sm:px-6">
           <div className="h-14 flex items-center justify-between gap-3">
@@ -356,12 +414,21 @@ export const App: React.FC = () => {
               >
                 <span
                   className="w-6 h-6 rounded text-white font-semibold text-[10px] flex items-center justify-center"
-                  style={{ backgroundColor: user.avatarColor }}
+                  style={{
+                    backgroundColor: user.avatarColor,
+                    outline: activeFrameItem ? `2px solid ${activeFrameItem.previewValue}` : undefined,
+                    outlineOffset: '1px',
+                  }}
                 >
                   {userInitials}
                 </span>
                 <span className="hidden md:inline text-xs font-medium text-[var(--text-primary)]">
                   @{user.username}
+                  {activeTitleItem && (
+                    <span className="ml-1.5 font-hangul text-[10px] text-[var(--accent-indigo)]">
+                      {activeTitleItem.previewValue}
+                    </span>
+                  )}
                 </span>
               </a>
 
@@ -422,9 +489,10 @@ export const App: React.FC = () => {
           )}
         </div>
       </header>
+      )}
 
       {/* Main Content */}
-      <main className="flex-1 max-w-6xl w-full mx-auto px-4 sm:px-6 py-6 sm:py-8 pb-24 md:pb-12">
+      <main className={`flex-1 max-w-6xl w-full mx-auto px-4 sm:px-6 ${fullscreenGame ? 'py-4 pb-6' : 'py-6 sm:py-8 pb-24 md:pb-12'}`}>
         {error ? (
           <div
             role="alert"
@@ -473,7 +541,7 @@ export const App: React.FC = () => {
             onOpenReview={() => navigate('review')}
           />
         ) : route === 'hangul' ? (
-          <HangulLabPage />
+          <HangulLabPage brushStyle={equippedCosmetics.brush} />
         ) : route === 'kokoa' ? (
           <KokoaCallStudio courses={koreanCourses} onStatsUpdated={handleStatsUpdated} />
         ) : route === 'hangame' ? (
@@ -481,7 +549,12 @@ export const App: React.FC = () => {
             onStatsUpdated={handleStatsUpdated}
             focusTargets={weakSpotTargets}
             onClearFocus={() => setWeakSpotTargets([])}
+            onActiveGameChange={setFullscreenGame}
           />
+        ) : route === 'shop' ? (
+          <ShopPage onCosmeticsChanged={setEquippedCosmetics} />
+        ) : route === 'resources' ? (
+          <ResourcesPage />
         ) : route === 'stats' ? (
           <StatsPage
             onStatsUpdated={handleStatsUpdated}
@@ -496,12 +569,15 @@ export const App: React.FC = () => {
             activeCourseId={resolvedActiveCourseId}
             isDev={isDev}
             onStatsUpdated={handleStatsUpdated}
+            onActiveGameChange={setFullscreenGame}
           />
         ) : route === 'review' ? (
           <SrsReviewHub
             courses={koreanCourses}
             activeCourseId={resolvedActiveCourseId}
             onStatsUpdated={handleStatsUpdated}
+            onOpenHangame={() => navigate('hangame')}
+            onOpenLearn={() => navigate('learn')}
           />
         ) : route === 'library' ? (
           <LibraryView
@@ -534,7 +610,7 @@ export const App: React.FC = () => {
       />
 
       {/* Mobile Bottom Nav */}
-      {!inModalActivity && (
+      {!hideChrome && (
         <nav
           aria-label="Mobile navigation"
           className="md:hidden fixed bottom-0 inset-x-0 z-40 border-t border-[var(--border-subtle)] bg-[var(--bg-surface)] flex justify-start sm:justify-around overflow-x-auto px-2 py-1.5 gap-1"

@@ -26,6 +26,8 @@ import {
   RegisterSchema,
   SendCallTurnSchema,
   SendKokoaTurnSchema,
+  ShopEquipSchema,
+  ShopPurchaseSchema,
   StartCallSchema,
   StartKokoaCallSchema,
   SubmitCourseExamSchema,
@@ -38,6 +40,7 @@ import {
   SubmitUnitTestSchema,
   UpdateBookmarkSchema,
   UpdateKokoaConfigSchema,
+  UpdatePdfResourceStateSchema,
   UpdateProfileSchema,
   UpdateUserSettingsSchema,
   UpsertHangulMasterySchema,
@@ -82,6 +85,13 @@ import {
 import { generateChingoOpening, generateChingoReply } from './chingo.js';
 import { generateKokoaOpening, generateKokoaReply } from './kokoa.js';
 import { buildKoreanStatsOverview } from './stats.js';
+import { equipShopItem, getShopOverview, purchaseShopItem } from './shop.js';
+import {
+  getPdfResourceState,
+  listPdfResources,
+  resolveSafePdfPath,
+  upsertPdfResourceState,
+} from './resources.js';
 import { getMediaStorageStatus, resolveMediaAsset } from './services/mediaStorage.js';
 import {
   buildHangameScoresResponse,
@@ -911,10 +921,20 @@ export function createApp() {
         },
       });
 
-      const stats = await buildUserStats(db, user.id, bucket);
+      const [stats, remainingDueCount] = await Promise.all([
+        buildUserStats(db, user.id, bucket),
+        db.srsState.count({
+          where: {
+            userId: user.id,
+            vocabulary: { courseId: vocab.courseId },
+            nextReviewAt: { lte: now },
+          },
+        }),
+      ]);
       res.json({
         srsState: mapSrsState(updatedSrs),
         xpEarned,
+        remainingDueCount,
         stats,
       });
     } catch (err) {
@@ -2428,6 +2448,118 @@ export function createApp() {
   app.get('/api/media/status', (_req, res) => {
     const status: MediaStorageStatusDTO = getMediaStorageStatus();
     res.json(status);
+  });
+
+  // XP Cosmetic Shop Routes
+  app.get('/api/shop', requireAuth, async (req: AuthedRequest, res, next) => {
+    try {
+      const overview = await getShopOverview(req.db!, req.authUser!.id);
+      res.json(overview);
+    } catch (err) {
+      next(err);
+    }
+  });
+
+  app.post('/api/shop/purchase', requireAuth, async (req: AuthedRequest, res, next) => {
+    try {
+      const parsed = ShopPurchaseSchema.safeParse(req.body);
+      if (!parsed.success) {
+        res.status(400).json({ error: 'Validation failed', details: parsed.error.flatten() });
+        return;
+      }
+      const result = await purchaseShopItem(req.db!, req.authUser!.id, parsed.data.itemId);
+      if (!result.ok) {
+        res.status(result.status).json({ error: result.error });
+        return;
+      }
+      res.status(201).json(result.data);
+    } catch (err) {
+      next(err);
+    }
+  });
+
+  app.post('/api/shop/equip', requireAuth, async (req: AuthedRequest, res, next) => {
+    try {
+      const parsed = ShopEquipSchema.safeParse(req.body);
+      if (!parsed.success) {
+        res.status(400).json({ error: 'Validation failed', details: parsed.error.flatten() });
+        return;
+      }
+      const result = await equipShopItem(
+        req.db!,
+        req.authUser!.id,
+        parsed.data.category,
+        parsed.data.itemId
+      );
+      if (!result.ok) {
+        res.status(result.status).json({ error: result.error });
+        return;
+      }
+      res.json(result.data);
+    } catch (err) {
+      next(err);
+    }
+  });
+
+  // PDF Resources Library & Annotation Persistence Routes
+  app.get('/api/resources', requireAuth, async (req: AuthedRequest, res, next) => {
+    try {
+      const list = await listPdfResources(req.db!, req.authUser!.id);
+      res.json(list);
+    } catch (err) {
+      next(err);
+    }
+  });
+
+  app.get('/api/resources/:id/file', requireAuth, (req: AuthedRequest, res) => {
+    const filePath = resolveSafePdfPath(String(req.params.id));
+    if (!filePath) {
+      res.status(404).json({ error: 'PDF resource not found' });
+      return;
+    }
+    res.setHeader('Content-Type', 'application/pdf');
+    res.setHeader('Content-Disposition', 'inline');
+    res.sendFile(filePath);
+  });
+
+  app.get('/api/resources/:id/state', requireAuth, async (req: AuthedRequest, res, next) => {
+    try {
+      const state = await getPdfResourceState(
+        req.db!,
+        req.authUser!.id,
+        String(req.params.id)
+      );
+      if (!state) {
+        res.status(404).json({ error: 'PDF resource not found' });
+        return;
+      }
+      res.json(state);
+    } catch (err) {
+      next(err);
+    }
+  });
+
+  app.put('/api/resources/:id/state', requireAuth, async (req: AuthedRequest, res, next) => {
+    try {
+      const parsed = UpdatePdfResourceStateSchema.safeParse(req.body);
+      if (!parsed.success) {
+        res.status(400).json({ error: 'Validation failed', details: parsed.error.flatten() });
+        return;
+      }
+      const state = await upsertPdfResourceState(
+        req.db!,
+        req.authUser!.id,
+        String(req.params.id),
+        parsed.data
+      );
+      if (!state) {
+        res.status(404).json({ error: 'PDF resource not found' });
+        return;
+      }
+      res.json(state);
+    } catch (err) {
+      next(err);
+    }
   });
 
   const VALID_HANGUL_JAMO = new Set(HANGUL_JAMO_CHART.map((entry) => entry.glyph));

@@ -16,6 +16,8 @@ export const EDITION_ROUTES = {
   kokoa: '/kokoa',
   stats: '/stats',
   hangame: '/hangame',
+  shop: '/shop',
+  resources: '/resources',
   review: '/review',
   library: '/library',
   arena: '/arena',

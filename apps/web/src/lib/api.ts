@@ -53,6 +53,12 @@ import type {
   HangulMasteryDTO,
   SubmitHangameSandboxSessionInput,
   UpsertHangulMasteryInput,
+  ShopOverviewResponseDTO,
+  ShopActionResponseDTO,
+  ShopCategory,
+  PdfResourcesListResponseDTO,
+  PdfResourceStateDTO,
+  UpdatePdfResourceStateInput,
 } from '@triolingo/shared';
 
 const API_BASE = import.meta.env.VITE_API_URL ?? '/api';
@@ -264,6 +270,7 @@ export const api = {
     request<{
       srsState: SrsStateDTO;
       xpEarned: number;
+      remainingDueCount?: number;
       stats: UserStatsDTO;
     }>('/srs/review', {
       method: 'POST',
@@ -560,4 +567,34 @@ export const api = {
 
   // Korean Edition: Media Storage Status (/api/media/status)
   getMediaStatus: () => request<MediaStorageStatusDTO>('/media/status'),
+
+  // XP Cosmetic Shop (/api/shop*)
+  getShop: () => request<ShopOverviewResponseDTO>('/shop'),
+
+  purchaseShopItem: (itemId: string) =>
+    request<ShopActionResponseDTO>('/shop/purchase', {
+      method: 'POST',
+      body: JSON.stringify({ itemId }),
+    }),
+
+  equipShopItem: (category: ShopCategory, itemId: string | null) =>
+    request<ShopActionResponseDTO>('/shop/equip', {
+      method: 'POST',
+      body: JSON.stringify({ category, itemId }),
+    }),
+
+  // PDF Resources Library & Annotation State (/api/resources*)
+  getPdfResources: () => request<PdfResourcesListResponseDTO>('/resources'),
+
+  getPdfResourceState: (id: string) =>
+    request<PdfResourceStateDTO>(`/resources/${encodeURIComponent(id)}/state`),
+
+  savePdfResourceState: (id: string, payload: UpdatePdfResourceStateInput) =>
+    request<PdfResourceStateDTO>(`/resources/${encodeURIComponent(id)}/state`, {
+      method: 'PUT',
+      body: JSON.stringify(payload),
+    }),
+
+  getPdfResourceFileUrl: (id: string) =>
+    `${API_BASE}/resources/${encodeURIComponent(id)}/file`,
 };

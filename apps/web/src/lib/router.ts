@@ -7,6 +7,8 @@ export type AppRouteKey =
   | 'kokoa'
   | 'stats'
   | 'hangame'
+  | 'shop'
+  | 'resources'
   | 'review'
   | 'library'
   | 'arena'
@@ -19,6 +21,8 @@ const PATH_TO_KEY: Record<string, AppRouteKey> = {
   [EDITION_ROUTES.kokoa]: 'kokoa',
   [EDITION_ROUTES.stats]: 'stats',
   [EDITION_ROUTES.hangame]: 'hangame',
+  [EDITION_ROUTES.shop]: 'shop',
+  [EDITION_ROUTES.resources]: 'resources',
   [EDITION_ROUTES.review]: 'review',
   [EDITION_ROUTES.library]: 'library',
   [EDITION_ROUTES.arena]: 'arena',
@@ -31,6 +35,8 @@ const KEY_TO_PATH: Record<AppRouteKey, EditionRoutePath> = {
   kokoa: EDITION_ROUTES.kokoa,
   stats: EDITION_ROUTES.stats,
   hangame: EDITION_ROUTES.hangame,
+  shop: EDITION_ROUTES.shop,
+  resources: EDITION_ROUTES.resources,
   review: EDITION_ROUTES.review,
   library: EDITION_ROUTES.library,
   arena: EDITION_ROUTES.arena,

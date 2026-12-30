@@ -78,9 +78,13 @@ export interface Sm2Result {
   retentionStrength: number; // 0-100
 }
 
+export const SM2_MAX_INTERVAL_DAYS = 36500; // 100 years cap prevents SQLite/Date overflow
+export const SM2_MIN_EASE_FACTOR = 1.3;
+export const SM2_MAX_EASE_FACTOR = 3.0;
+
 /**
  * Anki-calibrated SM-2 Spaced Repetition scheduling algorithm.
- * Produces distinct intervals for Again (10m), Hard, Good, and Easy.
+ * Produces distinct intervals for Again (10m), Hard, Good, and Easy with strict overflow guards.
  */
 export function calculateSm2({
   easeFactor,
@@ -89,9 +93,18 @@ export function calculateSm2({
   quality,
   now = new Date(),
 }: Sm2Input): Sm2Result {
-  const clampedQ = Math.max(0, Math.min(5, Math.round(quality)));
-  let nextReps = repetitions;
-  let nextInterval = intervalDays;
+  const safeNow = Number.isFinite(now.getTime()) ? now : new Date();
+  const clampedQ = Math.max(0, Math.min(5, Math.round(Number.isFinite(quality) ? quality : 0)));
+  const safeEf = Math.max(
+    SM2_MIN_EASE_FACTOR,
+    Math.min(SM2_MAX_EASE_FACTOR, Number.isFinite(easeFactor) ? easeFactor : 2.5)
+  );
+  const safeInterval = Math.max(
+    0,
+    Math.min(SM2_MAX_INTERVAL_DAYS, Math.round(Number.isFinite(intervalDays) ? intervalDays : 0))
+  );
+  let nextReps = Math.max(0, Math.round(Number.isFinite(repetitions) ? repetitions : 0));
+  let nextInterval = safeInterval;
 
   if (clampedQ < 3) {
     // Again: relearn in 10 minutes
@@ -101,30 +114,39 @@ export function calculateSm2({
     // Hard
     if (nextReps === 0) nextInterval = 1;
     else if (nextReps === 1) nextInterval = 3;
-    else nextInterval = Math.max(intervalDays + 1, Math.round(intervalDays * 1.2));
+    else nextInterval = Math.max(safeInterval + 1, Math.round(safeInterval * 1.2));
     nextReps += 1;
   } else if (clampedQ === 4) {
     // Good
     if (nextReps === 0) nextInterval = 2;
     else if (nextReps === 1) nextInterval = 6;
-    else nextInterval = Math.max(intervalDays + 2, Math.round(intervalDays * easeFactor));
+    else nextInterval = Math.max(safeInterval + 2, Math.round(safeInterval * safeEf));
     nextReps += 1;
   } else {
     // Easy (q === 5)
     if (nextReps === 0) nextInterval = 4;
     else if (nextReps === 1) nextInterval = 9;
-    else nextInterval = Math.max(intervalDays + 4, Math.round(intervalDays * easeFactor * 1.35));
+    else nextInterval = Math.max(safeInterval + 4, Math.round(safeInterval * safeEf * 1.35));
     nextReps += 1;
   }
 
-  const nextEfRaw =
-    easeFactor + (0.1 - (5 - clampedQ) * (0.08 + (5 - clampedQ) * 0.02));
-  const nextEf = Math.max(1.3, Number(nextEfRaw.toFixed(2)));
+  nextInterval = Math.max(0, Math.min(SM2_MAX_INTERVAL_DAYS, nextInterval));
 
-  const nextReviewAt =
+  const nextEfRaw =
+    safeEf + (0.1 - (5 - clampedQ) * (0.08 + (5 - clampedQ) * 0.02));
+  const nextEf = Math.max(
+    SM2_MIN_EASE_FACTOR,
+    Math.min(SM2_MAX_EASE_FACTOR, Number(nextEfRaw.toFixed(2)))
+  );
+
+  const offsetMs =
     nextInterval === 0
-      ? new Date(now.getTime() + 10 * 60 * 1000)
-      : new Date(now.getTime() + nextInterval * 24 * 60 * 60 * 1000);
+      ? 10 * 60 * 1000
+      : nextInterval * 24 * 60 * 60 * 1000;
+  const rawDate = new Date(safeNow.getTime() + offsetMs);
+  const nextReviewAt = Number.isFinite(rawDate.getTime())
+    ? rawDate
+    : new Date(safeNow.getTime() + SM2_MAX_INTERVAL_DAYS * 24 * 60 * 60 * 1000);
 
   const intervalLabel = nextInterval === 0 ? '10m' : `${nextInterval}d`;
 

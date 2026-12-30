@@ -17,8 +17,12 @@ import {
   KOREAN_COURSE_ID,
   KOREAN_SPEECH_LOCALE,
   composeHangulSyllable,
+  createJamoBank,
   decomposeHangulSyllable,
   evaluateKoreanAnswer,
+  placeJamoTile,
+  popLastJamoTile,
+  removeJamoTileById,
   type HangameDifficulty,
   type HangameMode,
   type HangamePromptDTO,
@@ -26,6 +30,7 @@ import {
   type HangameScoresResponseDTO,
   type HangameSessionResponseDTO,
   type HangameSubmitResponseDTO,
+  type JamoBankTile,
   type UserStatsDTO,
 } from '@triolingo/shared';
 import { api } from '../lib/api';
@@ -39,6 +44,7 @@ interface HangamePageProps {
   onStatsUpdated: (stats: UserStatsDTO) => void;
   focusTargets?: string[];
   onClearFocus?: () => void;
+  onActiveGameChange?: (active: boolean) => void;
 }
 
 const MODE_META: Record<
@@ -81,6 +87,7 @@ export const HangamePage: React.FC<HangamePageProps> = ({
   onStatsUpdated,
   focusTargets = [],
   onClearFocus,
+  onActiveGameChange,
 }) => {
   const [surface, setSurface] = useState<'sandbox' | 'arcade'>('sandbox');
   const [mode, setMode] = useState<HangameMode>('jamo_rush');
@@ -105,7 +112,7 @@ export const HangamePage: React.FC<HangamePageProps> = ({
 
   // Active prompt interaction state
   const [typedInput, setTypedInput] = useState('');
-  const [usedPieceIndexes, setUsedPieceIndexes] = useState<number[]>([]);
+  const [placedTiles, setPlacedTiles] = useState<JamoBankTile[]>([]);
   const [feedback, setFeedback] = useState<{
     correct: boolean;
     message: string;
@@ -232,7 +239,7 @@ export const HangamePage: React.FC<HangamePageProps> = ({
     setSubmitResult(null);
     setFeedback(null);
     setTypedInput('');
-    setUsedPieceIndexes([]);
+    setPlacedTiles([]);
     setResults([]);
     resultsRef.current = [];
     setScore(0);
@@ -272,11 +279,25 @@ export const HangamePage: React.FC<HangamePageProps> = ({
   const currentPrompt: HangamePromptDTO | null =
     session && session.prompts[promptIndex] ? session.prompts[promptIndex] : null;
 
+  const jamoBankTiles: JamoBankTile[] = React.useMemo(
+    () => createJamoBank(currentPrompt?.jamoPieces ?? []),
+    [currentPrompt?.id, currentPrompt?.jamoPieces]
+  );
+
+  useEffect(() => {
+    onActiveGameChange?.(stage === 'playing');
+    return () => onActiveGameChange?.(false);
+  }, [stage, onActiveGameChange]);
+
+  useEffect(() => {
+    setPlacedTiles([]);
+  }, [currentPrompt?.id]);
+
   const advanceToNext = useCallback(
     (activeSession: HangameSessionResponseDTO, nextIdx: number) => {
       setFeedback(null);
       setTypedInput('');
-      setUsedPieceIndexes([]);
+      setPlacedTiles([]);
       if (nextIdx >= activeSession.prompts.length) {
         void finishRound(activeSession);
         return;
@@ -388,6 +409,20 @@ export const HangamePage: React.FC<HangamePageProps> = ({
         currentPrompt.options &&
         currentPrompt.options.length > 0;
 
+      if (
+        e.key === 'Backspace' &&
+        !inInput &&
+        !feedback &&
+        currentPrompt.mode === 'jamo_rush' &&
+        placedTiles.length > 0
+      ) {
+        e.preventDefault();
+        const popped = popLastJamoTile(placedTiles);
+        setPlacedTiles(popped.placed);
+        setTypedInput(popped.text);
+        return;
+      }
+
       if (hasChoiceGrid && !inInput && !feedback) {
         const idx = Number(e.key) - 1;
         if (idx >= 0 && idx < (currentPrompt.options?.length ?? 0)) {
@@ -400,18 +435,31 @@ export const HangamePage: React.FC<HangamePageProps> = ({
 
     window.addEventListener('keydown', onKeyDown);
     return () => window.removeEventListener('keydown', onKeyDown);
-  }, [blasterSubmode, currentPrompt, evaluateSubmission, feedback, stage]);
+  }, [blasterSubmode, currentPrompt, evaluateSubmission, feedback, placedTiles, stage]);
 
-  const handleTapJamoPiece = (piece: string, idx: number) => {
-    if (usedPieceIndexes.includes(idx) || feedback) return;
-    setUsedPieceIndexes((prev) => [...prev, idx]);
-    setTypedInput((prev) => appendDubeolsikJamo(prev, piece));
+  const handleTapJamoTile = (tile: JamoBankTile) => {
+    if (feedback || placedTiles.some((t) => t.id === tile.id)) return;
+    const next = placeJamoTile(placedTiles, tile);
+    setPlacedTiles(next.placed);
+    setTypedInput(next.text);
+  };
+
+  const handleRemovePlacedTile = (tileId: string) => {
+    if (feedback) return;
+    const next = removeJamoTileById(placedTiles, tileId);
+    setPlacedTiles(next.placed);
+    setTypedInput(next.text);
   };
 
   const handleBackspaceJamo = () => {
     if (feedback) return;
-    setTypedInput((prev) => backspaceDubeolsik(prev));
-    setUsedPieceIndexes((prev) => prev.slice(0, -1));
+    if (placedTiles.length > 0) {
+      const popped = popLastJamoTile(placedTiles);
+      setPlacedTiles(popped.placed);
+      setTypedInput(popped.text);
+    } else {
+      setTypedInput((prev) => backspaceDubeolsik(prev));
+    }
   };
 
   const targetSyllables = currentPrompt
@@ -770,28 +818,44 @@ export const HangamePage: React.FC<HangamePageProps> = ({
                     })}
                   </div>
 
-                  {/* Shuffled Jamo bank */}
-                  {currentPrompt.jamoPieces && currentPrompt.jamoPieces.length > 0 && (
-                    <div className="space-y-2">
+                  {/* Shuffled Jamo bank (unique tile IDs restore exact slot on backspace/tap) */}
+                  {jamoBankTiles.length > 0 && (
+                    <div className="space-y-3">
+                      {placedTiles.length > 0 && (
+                        <div className="flex flex-wrap items-center justify-center gap-1.5" aria-label="Placed Jamo tiles">
+                          {placedTiles.map((tile) => (
+                            <button
+                              key={tile.id}
+                              type="button"
+                              disabled={Boolean(feedback)}
+                              onClick={() => handleRemovePlacedTile(tile.id)}
+                              title="Click to return tile to bank"
+                              className="min-h-[36px] min-w-[36px] px-2.5 rounded-md border border-[var(--accent-indigo)] bg-[var(--accent-indigo-soft)] text-[var(--accent-indigo)] font-hangul text-sm font-semibold hover:border-[var(--accent-coral)]"
+                            >
+                              {tile.jamo}
+                            </button>
+                          ))}
+                        </div>
+                      )}
                       <p className="text-xs text-[var(--text-secondary)] text-center">
-                        Tap Jamo pieces in order, or type Korean directly below.
+                        Tap Jamo pieces in order, click a placed tile or press Backspace to return it.
                       </p>
                       <div className="flex flex-wrap items-center justify-center gap-2">
-                        {currentPrompt.jamoPieces.map((piece, idx) => {
-                          const used = usedPieceIndexes.includes(idx);
+                        {jamoBankTiles.map((tile) => {
+                          const used = placedTiles.some((t) => t.id === tile.id);
                           return (
                             <button
-                              key={`${piece}-${idx}`}
+                              key={tile.id}
                               type="button"
                               disabled={used || Boolean(feedback)}
-                              onClick={() => handleTapJamoPiece(piece, idx)}
+                              onClick={() => handleTapJamoTile(tile)}
                               className={`min-w-[44px] min-h-[44px] px-3 rounded-lg border font-hangul text-lg font-semibold transition ${
                                 used
-                                  ? 'border-[var(--border-subtle)] bg-[var(--bg-subtle)] text-[var(--text-secondary)] opacity-45'
+                                  ? 'border-[var(--border-subtle)] bg-[var(--bg-subtle)] text-[var(--text-secondary)] opacity-35'
                                   : 'border-[var(--border-strong)] bg-[var(--bg-surface)] hover:border-[var(--accent-indigo)] text-[var(--text-primary)]'
                               }`}
                             >
-                              {piece}
+                              {tile.jamo}
                             </button>
                           );
                         })}

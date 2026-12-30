@@ -332,3 +332,22 @@ See full typed contracts below in Sections 5–8. All DTOs are exported from `@t
 - `weakSpots`: `WeakSpotDTO[]` (top 5 most-missed Korean items across Hangame and SRS)
 - `totalHoursStudied`: `number` (1 decimal place)
 
+---
+
+## 9. XP Cosmetic Shop (`/api/shop*`)
+Contracts live in `packages/shared/src/shop.ts`. Lifetime `totalXp` is never reduced.
+
+- `GET /api/shop` → `ShopOverviewResponseDTO` (`{ totalXp, xpSpent, xpBalance, equipped, items }`)
+- `POST /api/shop/purchase` (`ShopPurchaseSchema`: `{ itemId }`) → `201 ShopActionResponseDTO` (atomic `$transaction`; `409` if already owned, `400` if insufficient `xpBalance`, `404` if unknown)
+- `POST /api/shop/equip` (`ShopEquipSchema`: `{ category, itemId | null }`) → `200 ShopActionResponseDTO` (`403` if unowned)
+
+---
+
+## 10. PDF Resources & Annotations (`/api/resources*`)
+Contracts live in `packages/shared/src/resources.ts`. Source PDFs in `data/resources/pdf/` are strictly read-only.
+
+- `GET /api/resources` → `PdfResourcesListResponseDTO`
+- `GET /api/resources/:id/file` → streams `application/pdf` inline (path-traversal protected)
+- `GET /api/resources/:id/state` → `PdfResourceStateDTO`
+- `PUT /api/resources/:id/state` (`UpdatePdfResourceStateSchema`) → `PdfResourceStateDTO` (persists `currentPage`, `scrollOffset`, `zoom`, `completionPercent`, and normalized `annotations` per user)
+

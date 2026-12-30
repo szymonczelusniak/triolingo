@@ -28,6 +28,8 @@ interface SrsReviewHubProps {
   courses: CourseDTO[];
   activeCourseId: string;
   onStatsUpdated: (stats: UserStatsDTO) => void;
+  onOpenHangame?: () => void;
+  onOpenLearn?: () => void;
 }
 
 const SPEED_OPTIONS: ReadonlyArray<0.6 | 0.8 | 1.0> = [0.6, 0.8, 1.0];
@@ -41,6 +43,8 @@ export const SrsReviewHub: React.FC<SrsReviewHubProps> = ({
   courses,
   activeCourseId,
   onStatsUpdated,
+  onOpenHangame,
+  onOpenLearn,
 }) => {
   const [selectedCourseId, setSelectedCourseId] = useState(activeCourseId);
   const [mode, setMode] = useState<SrsReviewMode>('flashcard');
@@ -63,6 +67,8 @@ export const SrsReviewHub: React.FC<SrsReviewHubProps> = ({
   } | null>(null);
   const [rapidChoice, setRapidChoice] = useState<string | null>(null);
   const [sessionReviewed, setSessionReviewed] = useState(0);
+  const [practiceUpcoming, setPracticeUpcoming] = useState(false);
+  const [grading, setGrading] = useState(false);
 
   const composingRef = useRef(false);
   const stopAudioRef = useRef<(() => void) | null>(null);
@@ -93,8 +99,18 @@ export const SrsReviewHub: React.FC<SrsReviewHubProps> = ({
     return () => stopAudioRef.current?.();
   }, [loadQueue, selectedCourseId]);
 
-  const activeQueue = dueItems.length > 0 ? dueItems : upcomingItems;
+  const activeQueue = dueItems.length > 0 ? dueItems : practiceUpcoming ? upcomingItems : [];
   const currentCard = activeQueue[0];
+
+  const nextDueLabel = useMemo(() => {
+    const dated = upcomingItems
+      .map((i) => i.srsState?.nextReviewAt)
+      .filter((d): d is string => Boolean(d))
+      .sort();
+    if (dated.length === 0) return 'No scheduled reviews yet';
+    const d = new Date(dated[0]);
+    return Number.isFinite(d.getTime()) ? d.toLocaleString() : 'Scheduled soon';
+  }, [upcomingItems]);
 
   useEffect(() => {
     setFlipped(false);
@@ -136,21 +152,42 @@ export const SrsReviewHub: React.FC<SrsReviewHubProps> = ({
 
   const handleGrade = useCallback(
     async (quality: number) => {
-      if (!currentCard) return;
+      if (!currentCard || grading) return;
+      const ratedId = currentCard.id;
+      setGrading(true);
+      setError(null);
       try {
         const res = await api.submitSrsReview({
-          vocabularyId: currentCard.id,
+          vocabularyId: ratedId,
           quality,
           mode,
         });
         onStatsUpdated(res.stats);
         setSessionReviewed((n) => n + 1);
-        await loadQueue(selectedCourseId);
+        // Immediately remove the rated card from the active local queue so it never loops
+        setDueItems((prev) => prev.filter((item) => item.id !== ratedId));
+        setUpcomingItems((prev) => {
+          const rest = prev.filter((item) => item.id !== ratedId);
+          const updatedItem: VocabularyItemDTO = {
+            ...currentCard,
+            srsState: res.srsState,
+          };
+          return [...rest, updatedItem];
+        });
+        if (dueItems.length <= 1 && dueItems.some((item) => item.id === ratedId)) {
+          setPracticeUpcoming(false);
+        }
+        setFlipped(false);
+        setDictationInput('');
+        setDictationResult(null);
+        setRapidChoice(null);
       } catch (err) {
         setError(err instanceof Error ? err.message : 'Unable to save review rating.');
+      } finally {
+        setGrading(false);
       }
     },
-    [currentCard, loadQueue, mode, onStatsUpdated, selectedCourseId]
+    [currentCard, dueItems, grading, mode, onStatsUpdated]
   );
 
   const handleCheckDictation = useCallback(() => {
@@ -412,11 +449,62 @@ export const SrsReviewHub: React.FC<SrsReviewHubProps> = ({
               Complete Korean lessons to unlock more vocabulary cards.
             </p>
           </div>
+        ) : !currentCard ? (
+          <div className="editorial-card p-8 sm:p-10 text-center space-y-4 max-w-xl mx-auto">
+            <CheckCircle2
+              className="w-8 h-8 mx-auto text-[var(--accent-jade)]"
+              aria-hidden="true"
+            />
+            <div className="space-y-1">
+              <h2 className="font-display text-lg font-bold text-[var(--text-primary)]">
+                All caught up — no flashcards due for review right now
+              </h2>
+              <p className="text-xs text-[var(--text-secondary)]">
+                Reviewed this session: <strong className="font-mono-num text-[var(--text-primary)]">{sessionReviewed}</strong> | Next due: <span className="font-mono-num">{nextDueLabel}</span>
+              </p>
+            </div>
+            <div className="flex flex-wrap items-center justify-center gap-2 pt-2">
+              {onOpenLearn && (
+                <button
+                  type="button"
+                  onClick={onOpenLearn}
+                  className="min-h-[42px] px-4 rounded-lg bg-[var(--accent-indigo-fill)] text-white text-xs font-semibold"
+                >
+                  Back to Lessons
+                </button>
+              )}
+              {onOpenHangame && (
+                <button
+                  type="button"
+                  onClick={onOpenHangame}
+                  className="min-h-[42px] px-4 rounded-lg border border-[var(--border-strong)] bg-[var(--bg-surface)] text-[var(--text-primary)] text-xs font-semibold"
+                >
+                  Launch Hangame Drill
+                </button>
+              )}
+              {upcomingItems.length > 0 && (
+                <button
+                  type="button"
+                  onClick={() => setPracticeUpcoming(true)}
+                  className="min-h-[42px] px-4 rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-canvas)] text-[var(--text-secondary)] text-xs font-medium"
+                >
+                  Practice Upcoming ({upcomingItems.length})
+                </button>
+              )}
+            </div>
+          </div>
         ) : (
           <div className="max-w-2xl mx-auto space-y-3">
-            {dueItems.length === 0 && (
-              <div className="rounded-lg border border-[var(--accent-jade)]/50 bg-[var(--accent-jade-soft)] px-4 py-2.5 text-xs text-[var(--accent-jade)]">
-                All due cards cleared. Reviewing upcoming cards early.
+            {dueItems.length === 0 && practiceUpcoming && (
+              <div className="rounded-lg border border-[var(--accent-jade)]/50 bg-[var(--accent-jade-soft)] px-4 py-2.5 text-xs text-[var(--accent-jade)] flex items-center justify-between gap-2">
+                <span>All due cards cleared. Reviewing upcoming cards early.</span>
+                <button
+                  type="button"
+                  onClick={() => setPracticeUpcoming(false)}
+                  className="underline font-semibold"
+                >
+                  Finish
+                </button>
               </div>
             )}
 

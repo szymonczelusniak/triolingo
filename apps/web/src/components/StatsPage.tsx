@@ -679,7 +679,13 @@ export const StatsPage: React.FC<StatsPageProps> = ({
               </div>
               <div className="overflow-x-auto pb-1">
                 <div
-                  className="grid grid-flow-col grid-rows-7 gap-1 min-w-[540px]"
+                  className="grid w-max"
+                  style={{
+                    gridTemplateRows: 'repeat(7, 14px)',
+                    gridAutoFlow: 'column',
+                    gridAutoColumns: '14px',
+                    gap: '4px',
+                  }}
                   role="img"
                   aria-label="12-week daily Korean study activity heatmap"
                 >
@@ -701,7 +707,7 @@ export const StatsPage: React.FC<StatsPageProps> = ({
                         role="gridcell"
                         aria-label={`${cell.date}: ${cell.xp} XP, ${cell.minutes} minutes, ${cell.reviews} reviews`}
                         title={`${cell.date}: ${cell.xp} XP, ${cell.minutes}m, ${cell.reviews} reviews`}
-                        className={`w-3.5 h-3.5 rounded-[3px] border border-[var(--border-subtle)]/50 ${levelClass}`}
+                        className={`w-[14px] h-[14px] aspect-square rounded-[3px] border border-[var(--border-subtle)]/60 ${levelClass}`}
                       />
                     );
                   })}

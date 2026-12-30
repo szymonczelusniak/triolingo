@@ -28,6 +28,7 @@ interface ArenaViewProps {
   activeCourseId: string;
   isDev: boolean;
   onStatsUpdated: (stats: UserStatsDTO) => void;
+  onActiveGameChange?: (active: boolean) => void;
 }
 
 export const ArenaView: React.FC<ArenaViewProps> = ({
@@ -35,6 +36,7 @@ export const ArenaView: React.FC<ArenaViewProps> = ({
   activeCourseId,
   isDev,
   onStatsUpdated,
+  onActiveGameChange,
 }) => {
   const [tab, setTab] = useState<'boss' | 'errors'>('boss');
   const [selectedCourseId, setSelectedCourseId] = useState(activeCourseId);
@@ -63,6 +65,11 @@ export const ArenaView: React.FC<ArenaViewProps> = ({
   const [submittingErrors, setSubmittingErrors] = useState(false);
 
   const selectedCourse = courses.find((c) => c.id === selectedCourseId) ?? courses[0];
+
+  useEffect(() => {
+    onActiveGameChange?.(Boolean(activeBoss && bossStatus === 'active'));
+    return () => onActiveGameChange?.(false);
+  }, [activeBoss, bossStatus, onActiveGameChange]);
 
   useEffect(() => {
     api.getBosses(selectedCourseId).then((list) => {

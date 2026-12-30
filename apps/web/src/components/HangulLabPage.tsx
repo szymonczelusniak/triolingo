@@ -70,7 +70,13 @@ const DICTATION_SAMPLES = [
 
 const TYPING_TARGETS = ['안녕하세요', '한국어', '서울역', '아메리카노', '편의점', '도서관'];
 
-export const HangulLabPage: React.FC = () => {
+interface HangulLabPageProps {
+  brushStyle?: string;
+}
+
+export const HangulLabPage: React.FC<HangulLabPageProps> = ({
+  brushStyle = 'brush-classic-ink',
+}) => {
   const [tab, setTab] = useState<LabTab>('chart');
   const [speed, setSpeed] = useState<0.6 | 0.8 | 1.0>(0.8);
 
@@ -375,6 +381,7 @@ export const HangulLabPage: React.FC = () => {
                 jamo={selectedJamo}
                 bestAccuracy={masteryMap[selectedJamo.glyph]?.bestAccuracy ?? 0}
                 mastered={masteryMap[selectedJamo.glyph]?.mastered ?? false}
+                brushStyle={brushStyle}
                 onScored={(score) => void handleTraceScored(score)}
               />
             </div>

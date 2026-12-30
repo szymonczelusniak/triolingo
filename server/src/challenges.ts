@@ -125,44 +125,84 @@ const BOSS_SCENARIOS: BossScenarioDTO[] = [
     xpReward: 45,
   },
   {
+    id: 'boss-ko-office',
+    courseId: KOREAN_COURSE_ID,
+    languageCode: 'ko',
+    languageName: 'Korean',
+    title: 'Quarterly Schedule Review',
+    bossName: '팀장님 박지훈',
+    bossRole: 'Team Lead in Yeouido, Seoul',
+    avatarEmoji: '',
+    cefrLevel: 'A2',
+    goalDescription:
+      'Greet your team lead formally (하십시오체), report your schedule update politely, confirm the meeting time, and close respectfully.',
+    openingLine:
+      '안녕하세요, 오늘 오후 회의 전에 이번 주 일정 확인해 주실 수 있습니까?',
+    openingTranslation:
+      'Hello, could you confirm this week’s schedule before this afternoon’s meeting?',
+    requiredKeywords: ['안녕하세요', '일정', '회의', '확인', '감사합니다'],
+    maxTurns: 5,
+    xpReward: 55,
+  },
+  {
     id: 'boss-ko-cafe',
     courseId: KOREAN_COURSE_ID,
     languageCode: 'ko',
     languageName: 'Korean',
-    title: 'Hongdae Café Custom Order',
-    bossName: '민지',
-    bossRole: 'Head Barista in Hongdae, Seoul',
-    avatarEmoji: '☕',
+    title: 'Hongdae Café Rush Order',
+    bossName: '사장님 김민지',
+    bossRole: 'Café Owner in Hongdae, Seoul',
+    avatarEmoji: '',
     cefrLevel: 'A1',
     goalDescription:
-      'Greet the barista politely, order an iced Americano with extra ice, and thank them warmly in 해요체.',
+      'Greet the owner politely (해요체), order an iced Americano with less ice, ask to pay by card, and thank her warmly.',
     openingLine:
-      '안녕하세요! 어서 오세요. 어떤 음료 주문하시겠어요?',
+      '어서 오세요! 지금 손님이 많아서 바로 주문 받을게요. 어떤 음료 드릴까요?',
     openingTranslation:
-      'Hello! Welcome. What drink would you like to order?',
+      'Welcome! It is busy right now so I will take your order directly. What drink can I get you?',
     requiredKeywords: ['안녕하세요', '아메리카노', '얼음', '주세요', '감사합니다'],
     maxTurns: 5,
     xpReward: 45,
   },
   {
-    id: 'boss-ko-cvs',
+    id: 'boss-ko-subway',
     courseId: KOREAN_COURSE_ID,
     languageCode: 'ko',
     languageName: 'Korean',
-    title: 'Gangnam GS25 Quick Checkout',
-    bossName: '준호',
-    bossRole: 'Convenience Store Clerk in Gangnam',
-    avatarEmoji: '🏪',
+    title: 'Seoul Station Transfer Challenge',
+    bossName: '역무원 이서연',
+    bossRole: 'Subway Station Officer at Seoul Station',
+    avatarEmoji: '',
     cefrLevel: 'A2',
     goalDescription:
-      'Ask for a bag, pay by card, decline the receipt politely, and wrap up with thanks.',
+      'Politely ask which exit leads to the airport transfer, confirm the Line 2 platform, and thank the officer.',
     openingLine:
-      '어서 오세요! 삼각김밥이랑 물 계산해 드릴게요. 봉투 필요하세요?',
+      '실례합니다, 찾으시는 노선이나 출구가 있으신가요?',
     openingTranslation:
-      'Welcome! I will ring up your triangle kimbap and water. Do you need a bag?',
-    requiredKeywords: ['봉투', '카드', '영수증', '괜찮아요', '감사합니다'],
+      'Excuse me, are you looking for a particular subway line or exit?',
+    requiredKeywords: ['지하철', '환승', '출구', '어디', '감사합니다'],
     maxTurns: 5,
     xpReward: 50,
+  },
+  {
+    id: 'boss-ko-interview',
+    courseId: KOREAN_COURSE_ID,
+    languageCode: 'ko',
+    languageName: 'Korean',
+    title: 'Seoul Startup Job Interview',
+    bossName: '면접관 정우성',
+    bossRole: 'Hiring Director in Gangnam',
+    avatarEmoji: '',
+    cefrLevel: 'B1',
+    goalDescription:
+      'Introduce yourself formally (하십시오체), mention your Korean study effort and company interest, and close politely.',
+    openingLine:
+      '반갑습니다. 먼저 간단하게 자기소개와 지원 동기를 말씀해 주십시오.',
+    openingTranslation:
+      'Nice to meet you. Please briefly introduce yourself and tell us why you applied.',
+    requiredKeywords: ['저는', '한국어', '회사', '잘', '감사합니다'],
+    maxTurns: 5,
+    xpReward: 60,
   },
 ];
 
@@ -366,9 +406,10 @@ const ERROR_CHALLENGES: ErrorChallengeDTO[] = [
 ];
 
 export function getBossScenarios(courseId?: string): BossScenarioDTO[] {
-  if (!courseId) return BOSS_SCENARIOS;
+  const koBosses = BOSS_SCENARIOS.filter((b) => b.courseId === KOREAN_COURSE_ID);
+  if (!courseId || courseId === KOREAN_COURSE_ID) return koBosses;
   const matched = BOSS_SCENARIOS.filter((b) => b.courseId === courseId);
-  return matched.length > 0 ? matched : BOSS_SCENARIOS;
+  return matched.length > 0 ? matched : koBosses;
 }
 
 export function getBossById(bossId: string): BossScenarioDTO | undefined {
@@ -376,9 +417,10 @@ export function getBossById(bossId: string): BossScenarioDTO | undefined {
 }
 
 export function getErrorChallenges(courseId?: string): ErrorChallengeDTO[] {
-  if (!courseId) return ERROR_CHALLENGES;
+  const koErrors = ERROR_CHALLENGES.filter((c) => c.courseId === KOREAN_COURSE_ID);
+  if (!courseId || courseId === KOREAN_COURSE_ID) return koErrors;
   const matched = ERROR_CHALLENGES.filter((c) => c.courseId === courseId);
-  return matched.length > 0 ? matched : ERROR_CHALLENGES;
+  return matched.length > 0 ? matched : koErrors;
 }
 
 export function getErrorChallengeById(id: string): ErrorChallengeDTO | undefined {

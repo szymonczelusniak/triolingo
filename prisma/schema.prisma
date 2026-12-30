@@ -25,6 +25,8 @@ model UserProfile {
   chingoConfigJson    String   @default("{}")
   kokoaConfigJson     String   @default("{}")
   totalXp             Int      @default(0)
+  xpSpent             Int      @default(0)
+  equippedCosmeticsJson String @default("{}")
   dailyXp             Int      @default(0)
   dailyXpGoal         Int      @default(50)
   streakDays          Int      @default(0)
@@ -47,6 +49,8 @@ model UserProfile {
   bookmarks        BookmarkPin[]
   hangulMastery    HangulMastery[]
   sandboxLogs      HangameSandboxLog[]
+  shopPurchases    ShopPurchase[]
+  pdfResourceStates PdfResourceState[]
 }
 
 model UnitTestAttempt {
@@ -332,4 +336,31 @@ model HangameSandboxLog {
   missedJson      String      @default("[]")
   createdAt       DateTime    @default(now())
   user            UserProfile @relation(fields: [userId], references: [id], onDelete: Cascade)
+}
+
+model ShopPurchase {
+  id          String      @id @default(cuid())
+  userId      String
+  itemId      String
+  costXp      Int
+  purchasedAt DateTime    @default(now())
+  user        UserProfile @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, itemId])
+}
+
+model PdfResourceState {
+  id                String      @id @default(cuid())
+  userId            String
+  resourceId        String
+  currentPage       Int         @default(1)
+  totalPages        Int         @default(1)
+  scrollOffset      Float       @default(0)
+  zoom              Float       @default(1.0)
+  completionPercent Int         @default(0)
+  annotationsJson   String      @default("[]")
+  lastReadAt        DateTime    @default(now())
+  user              UserProfile @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, resourceId])
 }
