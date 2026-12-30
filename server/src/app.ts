@@ -5,27 +5,51 @@ import {
   BossTurnSchema,
   calculateSm2,
   ChingoConfigSchema,
+  CreateBookmarkSchema,
   DataBucketSchema,
+  DEFAULT_KOKOA_CONFIG,
+  detectHangulRatio,
   EndCallSchema,
+  EndKokoaCallSchema,
+  evaluateKoreanAnswer,
   evaluateTypedAnswer,
+  GetHangameSessionQuerySchema,
+  GetStatsOverviewQuerySchema,
+  HANGAME_GAME_TYPE,
   ImportCourseSchema,
+  KOREAN_COURSE_ID,
+  KOREAN_LANGUAGE_CODE,
   LoginSchema,
   MarkWordKnownSchema,
   RegisterSchema,
   SendCallTurnSchema,
+  SendKokoaTurnSchema,
   StartCallSchema,
+  StartKokoaCallSchema,
   SubmitCourseExamSchema,
   SubmitErrorChallengeSchema,
   SubmitGameScoreSchema,
+  SubmitHangameSandboxSessionSchema,
+  SubmitHangameScoreSchema,
   SubmitLessonSchema,
   SubmitSrsReviewSchema,
   SubmitUnitTestSchema,
+  UpdateBookmarkSchema,
+  UpdateKokoaConfigSchema,
   UpdateProfileSchema,
   UpdateUserSettingsSchema,
+  UpsertHangulMasterySchema,
+  type BookmarkPinDTO,
   type CallScenario,
   type CefrLevel,
   type DataBucket,
   type DemoAccountPreset,
+  type HangameSandboxItemDTO,
+  type KokoaGrammarTipDTO,
+  type KokoaScenario,
+  type KokoaSessionDTO,
+  type KokoaTurnDTO,
+  type KoreanSpeechLevel,
   type VocabularyItemDTO,
 } from '@triolingo/shared';
 import { getPrismaForBucket } from './buckets.js';
@@ -43,6 +67,15 @@ import {
   UNIT_TEST_PASS_THRESHOLD,
 } from './challenges.js';
 import { generateChingoOpening, generateChingoReply } from './chingo.js';
+import { generateKokoaOpening, generateKokoaReply } from './kokoa.js';
+import { buildKoreanStatsOverview } from './stats.js';
+import { getMediaStorageStatus, resolveMediaAsset } from './services/mediaStorage.js';
+import {
+  buildHangameScoresResponse,
+  calculateHangameXp,
+  generateHangameSession,
+  mapHangameScoreRow,
+} from './hangame.js';
 import {
   generateSessionToken,
   hashPassword,
@@ -60,6 +93,8 @@ import {
   mapSrsState,
   mapUserProfile,
   parseChingoConfig,
+  parseKokoaConfig,
+  safeJsonParse,
 } from './services.js';
 
 interface AuthedRequest extends Request {
@@ -493,11 +528,25 @@ export function createApp() {
       res.status(400).json({ error: 'Invalid input or expected answer' });
       return;
     }
-    const result = evaluateTypedAnswer(
-      input,
-      expected,
-      Array.isArray(acceptedAnswers) ? acceptedAnswers : []
-    );
+    const alts = Array.isArray(acceptedAnswers)
+      ? acceptedAnswers.filter((a): a is string => typeof a === 'string')
+      : [];
+    const usesHangul =
+      detectHangulRatio(input) > 0 ||
+      detectHangulRatio(expected) > 0 ||
+      alts.some((a) => detectHangulRatio(a) > 0);
+
+    if (usesHangul) {
+      const koreanResult = evaluateKoreanAnswer(input, expected, alts);
+      res.json({
+        ...koreanResult,
+        hasTypoOrDiacriticHint:
+          koreanResult.isSpacingHint || koreanResult.isJamoTypoHint,
+      });
+      return;
+    }
+
+    const result = evaluateTypedAnswer(input, expected, alts);
     res.json(result);
   });
 
@@ -1264,6 +1313,542 @@ export function createApp() {
     }
   });
 
+  // Korean Stats Overview Endpoint (`/stats`)
+  app.get('/api/stats/overview', requireAuth, async (req: AuthedRequest, res, next) => {
+    try {
+      const parsed = GetStatsOverviewQuerySchema.safeParse(req.query);
+      if (!parsed.success) {
+        res.status(400).json({ error: 'Validation failed', details: parsed.error.flatten() });
+        return;
+      }
+      const overview = await buildKoreanStatsOverview(
+        req.db!,
+        req.authUser!.id,
+        req.authBucket!,
+        parsed.data.range
+      );
+      res.json(overview);
+    } catch (err) {
+      next(err);
+    }
+  });
+
+  // Helper mappers for Kokoa DTOs
+  function mapKokoaTurn(
+    t: {
+      id: string;
+      role: string;
+      text: string;
+      romanization: string | null;
+      translation: string | null;
+      correction: string | null;
+      grammarTipsJson: string | null;
+      speechLevel: string | null;
+      hangulRatio: number | null;
+      interrupted: boolean;
+      createdAt: Date;
+    },
+    fallbackSpeechLevel: KoreanSpeechLevel
+  ): KokoaTurnDTO {
+    const grammarTips = t.grammarTipsJson
+      ? safeJsonParse<KokoaGrammarTipDTO[]>(t.grammarTipsJson, [])
+      : [];
+    return {
+      id: t.id,
+      role: t.role === 'user' ? 'user' : 'kokoa',
+      text: t.text,
+      romanization: t.romanization ?? undefined,
+      translation: t.translation ?? undefined,
+      correction: t.correction ?? undefined,
+      grammarTips: grammarTips.length > 0 ? grammarTips : undefined,
+      speechLevel:
+        t.speechLevel === 'banmal' ||
+        t.speechLevel === 'haeyoche' ||
+        t.speechLevel === 'hasipsioche'
+          ? t.speechLevel
+          : fallbackSpeechLevel,
+      hangulRatio:
+        typeof t.hangulRatio === 'number' && Number.isFinite(t.hangulRatio)
+          ? t.hangulRatio
+          : detectHangulRatio(t.text),
+      interrupted: t.interrupted,
+      createdAt: t.createdAt.toISOString(),
+    };
+  }
+
+  function mapKokoaSession(s: {
+    id: string;
+    courseId: string;
+    languageCode: string;
+    scenario: string;
+    cefrLevel: string;
+    speechLevel: string | null;
+    status: string;
+    durationSeconds: number;
+    xpEarned: number;
+    startedAt: Date;
+    endedAt: Date | null;
+    turns: Array<{
+      id: string;
+      role: string;
+      text: string;
+      romanization: string | null;
+      translation: string | null;
+      correction: string | null;
+      grammarTipsJson: string | null;
+      speechLevel: string | null;
+      hangulRatio: number | null;
+      interrupted: boolean;
+      createdAt: Date;
+    }>;
+  }): KokoaSessionDTO {
+    const speechLevel: KoreanSpeechLevel =
+      s.speechLevel === 'banmal' ||
+      s.speechLevel === 'haeyoche' ||
+      s.speechLevel === 'hasipsioche'
+        ? s.speechLevel
+        : 'haeyoche';
+    return {
+      id: s.id,
+      courseId: KOREAN_COURSE_ID,
+      languageCode: KOREAN_LANGUAGE_CODE,
+      scenario: s.scenario as KokoaScenario,
+      cefrLevel: s.cefrLevel as CefrLevel,
+      speechLevel,
+      status: s.status === 'ended' ? 'ended' : 'active',
+      durationSeconds: s.durationSeconds,
+      xpEarned: s.xpEarned,
+      startedAt: s.startedAt.toISOString(),
+      endedAt: s.endedAt ? s.endedAt.toISOString() : null,
+      turns: s.turns.map((t) => mapKokoaTurn(t, speechLevel)),
+    };
+  }
+
+  // Kokoa Speaking Studio Routes (Korean-only)
+  app.get('/api/kokoa/config', requireAuth, (req: AuthedRequest, res) => {
+    const kokoaConfig = parseKokoaConfig(req.authUser!.kokoaConfigJson);
+    res.json({ kokoaConfig });
+  });
+
+  app.patch('/api/kokoa/config', requireAuth, async (req: AuthedRequest, res, next) => {
+    try {
+      const parsed = UpdateKokoaConfigSchema.safeParse(req.body);
+      if (!parsed.success) {
+        res.status(400).json({ error: 'Validation failed', details: parsed.error.flatten() });
+        return;
+      }
+      const db = req.db!;
+      const user = req.authUser!;
+      const bucket = req.authBucket!;
+      const existing = parseKokoaConfig(user.kokoaConfigJson);
+      const merged = {
+        ...DEFAULT_KOKOA_CONFIG,
+        ...existing,
+        ...parsed.data,
+      };
+      const updated = await db.userProfile.update({
+        where: { id: user.id },
+        data: { kokoaConfigJson: JSON.stringify(merged) },
+      });
+      res.json({
+        kokoaConfig: merged,
+        user: mapUserProfile(updated, bucket),
+      });
+    } catch (err) {
+      next(err);
+    }
+  });
+
+  app.post('/api/kokoa/start', requireAuth, async (req: AuthedRequest, res, next) => {
+    try {
+      const parsed = StartKokoaCallSchema.safeParse(req.body);
+      if (!parsed.success) {
+        res.status(400).json({ error: 'Validation failed', details: parsed.error.flatten() });
+        return;
+      }
+      const db = req.db!;
+      const user = req.authUser!;
+      const { courseId, scenario, cefrLevel, speechLevel } = parsed.data;
+
+      const course = await db.course.findUnique({ where: { id: courseId } });
+      if (!course) {
+        res.status(404).json({ error: 'Korean course (course-ko) is not seeded' });
+        return;
+      }
+
+      const kokoaConfig = parseKokoaConfig(user.kokoaConfigJson);
+      const opening = await generateKokoaOpening({
+        scenario,
+        cefrLevel,
+        speechLevel,
+        personality: kokoaConfig.personality,
+        nickname: kokoaConfig.nickname,
+      });
+
+      const session = await db.callSession.create({
+        data: {
+          userId: user.id,
+          courseId: KOREAN_COURSE_ID,
+          languageCode: KOREAN_LANGUAGE_CODE,
+          scenario,
+          cefrLevel,
+          studio: 'kokoa',
+          speechLevel,
+          status: 'active',
+          turns: {
+            create: {
+              order: 1,
+              role: 'kokoa',
+              text: opening.text,
+              romanization: opening.romanization,
+              translation: opening.translation,
+              speechLevel,
+              hangulRatio: detectHangulRatio(opening.text),
+              interrupted: false,
+            },
+          },
+        },
+        include: { turns: { orderBy: { order: 'asc' } } },
+      });
+
+      res.status(201).json({
+        session: mapKokoaSession(session),
+        suggestedReplies: opening.suggestedReplies,
+        engine: opening.engine,
+      });
+    } catch (err) {
+      next(err);
+    }
+  });
+
+  app.post('/api/kokoa/turn', requireAuth, async (req: AuthedRequest, res, next) => {
+    try {
+      const parsed = SendKokoaTurnSchema.safeParse(req.body);
+      if (!parsed.success) {
+        res.status(400).json({ error: 'Validation failed', details: parsed.error.flatten() });
+        return;
+      }
+      const db = req.db!;
+      const user = req.authUser!;
+      const {
+        sessionId,
+        transcript,
+        speechLevel: requestedLevel,
+        interruptedPrevious,
+        interruptedKokoaText,
+      } = parsed.data;
+
+      const session = await db.callSession.findUnique({
+        where: { id: sessionId },
+        include: { turns: { orderBy: { order: 'asc' } } },
+      });
+
+      if (!session || session.userId !== user.id || session.studio !== 'kokoa') {
+        res.status(404).json({ error: 'Kokoa session not found' });
+        return;
+      }
+      if (session.status !== 'active') {
+        res.status(400).json({ error: 'Kokoa session has already ended' });
+        return;
+      }
+
+      if (interruptedPrevious) {
+        const lastKokoaTurn = [...session.turns]
+          .reverse()
+          .find((t) => t.role === 'kokoa');
+        if (lastKokoaTurn) {
+          await db.callTurn.update({
+            where: { id: lastKokoaTurn.id },
+            data: {
+              interrupted: true,
+              ...(interruptedKokoaText ? { text: interruptedKokoaText } : {}),
+            },
+          });
+        }
+      }
+
+      const targetSpeechLevel: KoreanSpeechLevel =
+        requestedLevel ??
+        (session.speechLevel === 'banmal' ||
+        session.speechLevel === 'haeyoche' ||
+        session.speechLevel === 'hasipsioche'
+          ? session.speechLevel
+          : 'haeyoche');
+
+      const nextOrder =
+        session.turns.length > 0
+          ? session.turns[session.turns.length - 1].order + 1
+          : 1;
+
+      const userTurnRow = await db.callTurn.create({
+        data: {
+          sessionId: session.id,
+          order: nextOrder,
+          role: 'user',
+          text: transcript,
+          speechLevel: targetSpeechLevel,
+          hangulRatio: detectHangulRatio(transcript),
+        },
+      });
+
+      const kokoaConfig = parseKokoaConfig(user.kokoaConfigJson);
+      const userTurnCount = session.turns.filter((t) => t.role === 'user').length + 1;
+
+      const reply = await generateKokoaReply({
+        scenario: session.scenario as KokoaScenario,
+        cefrLevel: session.cefrLevel as CefrLevel,
+        speechLevel: targetSpeechLevel,
+        personality: kokoaConfig.personality,
+        nickname: kokoaConfig.nickname,
+        transcript,
+        interruptedPrevious,
+        interruptedKokoaText,
+        turnCount: userTurnCount,
+        history: session.turns.map((t) => ({ role: t.role, text: t.text })),
+      });
+
+      const kokoaTurnRow = await db.callTurn.create({
+        data: {
+          sessionId: session.id,
+          order: nextOrder + 1,
+          role: 'kokoa',
+          text: reply.text,
+          romanization: reply.romanization,
+          translation: reply.translation,
+          correction: reply.correction ?? null,
+          grammarTipsJson: reply.grammarTips ? JSON.stringify(reply.grammarTips) : null,
+          speechLevel: targetSpeechLevel,
+          hangulRatio: detectHangulRatio(reply.text),
+          interrupted: false,
+        },
+      });
+
+      res.json({
+        sessionId: session.id,
+        userTurn: mapKokoaTurn(userTurnRow, targetSpeechLevel),
+        kokoaTurn: mapKokoaTurn(kokoaTurnRow, targetSpeechLevel),
+        suggestedReplies: reply.suggestedReplies,
+        detectedTopic: reply.detectedTopic,
+        speechLevelFeedback: reply.speechLevelFeedback,
+        engine: reply.engine,
+      });
+    } catch (err) {
+      next(err);
+    }
+  });
+
+  app.post('/api/kokoa/end', requireAuth, async (req: AuthedRequest, res, next) => {
+    try {
+      const parsed = EndKokoaCallSchema.safeParse(req.body);
+      if (!parsed.success) {
+        res.status(400).json({ error: 'Validation failed', details: parsed.error.flatten() });
+        return;
+      }
+      const db = req.db!;
+      const user = req.authUser!;
+      const bucket = req.authBucket!;
+      const { sessionId, durationSeconds } = parsed.data;
+
+      const session = await db.callSession.findUnique({
+        where: { id: sessionId },
+        include: { turns: { orderBy: { order: 'asc' } } },
+      });
+
+      if (!session || session.userId !== user.id || session.studio !== 'kokoa') {
+        res.status(404).json({ error: 'Kokoa session not found' });
+        return;
+      }
+
+      const buildSummary = (turns: typeof session.turns, speechLevelRaw: string | null) => {
+        const userTurnsList = turns.filter((t) => t.role === 'user');
+        const hangulSum = userTurnsList.reduce(
+          (acc, t) =>
+            acc + (typeof t.hangulRatio === 'number' ? t.hangulRatio : detectHangulRatio(t.text)),
+          0
+        );
+        const avgHangulRatio =
+          userTurnsList.length > 0
+            ? Number((hangulSum / userTurnsList.length).toFixed(2))
+            : 0;
+        const grammarTipsCount = turns.reduce((acc, t) => {
+          if (!t.grammarTipsJson) return acc;
+          const tips = safeJsonParse<KokoaGrammarTipDTO[]>(t.grammarTipsJson, []);
+          return acc + tips.length;
+        }, 0);
+        const speechLevelUsed: KoreanSpeechLevel =
+          speechLevelRaw === 'banmal' ||
+          speechLevelRaw === 'haeyoche' ||
+          speechLevelRaw === 'hasipsioche'
+            ? speechLevelRaw
+            : 'haeyoche';
+        return {
+          userTurns: userTurnsList.length,
+          avgHangulRatio,
+          grammarTipsCount,
+          speechLevelUsed,
+        };
+      };
+
+      if (session.status === 'ended') {
+        const stats = await buildUserStats(db, user.id, bucket);
+        res.json({
+          session: mapKokoaSession(session),
+          xpEarned: session.xpEarned,
+          summary: buildSummary(session.turns, session.speechLevel),
+          stats,
+        });
+        return;
+      }
+
+      const userTurns = session.turns.filter((t) => t.role === 'user').length;
+      const xpEarned = userTurns > 0 ? Math.min(60, 10 + userTurns * 8) : 5;
+      const minutesToAdd = Math.max(1, Math.round(durationSeconds / 60));
+
+      const endedSession = await db.callSession.update({
+        where: { id: session.id },
+        data: {
+          status: 'ended',
+          durationSeconds,
+          xpEarned,
+          endedAt: new Date(),
+        },
+        include: { turns: { orderBy: { order: 'asc' } } },
+      });
+
+      await awardXpAndActivity(db, user, xpEarned, minutesToAdd);
+      const stats = await buildUserStats(db, user.id, bucket);
+
+      res.json({
+        session: mapKokoaSession(endedSession),
+        xpEarned,
+        summary: buildSummary(endedSession.turns, endedSession.speechLevel),
+        stats,
+      });
+    } catch (err) {
+      next(err);
+    }
+  });
+
+  app.get('/api/kokoa/history', requireAuth, async (req: AuthedRequest, res, next) => {
+    try {
+      const sessions = await req.db!.callSession.findMany({
+        where: {
+          userId: req.authUser!.id,
+          courseId: KOREAN_COURSE_ID,
+          studio: 'kokoa',
+        },
+        include: { turns: { orderBy: { order: 'asc' } } },
+        orderBy: { startedAt: 'desc' },
+        take: 15,
+      });
+
+      res.json({
+        sessions: sessions.map(mapKokoaSession),
+      });
+    } catch (err) {
+      next(err);
+    }
+  });
+
+  // Hangame (Hangul Arcade & Jamo Trainer) Routes
+  app.get('/api/hangame/session', requireAuth, async (req: AuthedRequest, res, next) => {
+    try {
+      const parsed = GetHangameSessionQuerySchema.safeParse(req.query);
+      if (!parsed.success) {
+        res.status(400).json({ error: 'Validation failed', details: parsed.error.flatten() });
+        return;
+      }
+      const { mode, difficulty, limit } = parsed.data;
+      const session = await generateHangameSession(req.db!, mode, difficulty, limit);
+      res.json(session);
+    } catch (err) {
+      next(err);
+    }
+  });
+
+  app.post('/api/hangame/submit', requireAuth, async (req: AuthedRequest, res, next) => {
+    try {
+      const parsed = SubmitHangameScoreSchema.safeParse(req.body);
+      if (!parsed.success) {
+        res.status(400).json({ error: 'Validation failed', details: parsed.error.flatten() });
+        return;
+      }
+      const db = req.db!;
+      const user = req.authUser!;
+      const bucket = req.authBucket!;
+      const {
+        sessionId,
+        mode,
+        difficulty,
+        score,
+        maxCombo,
+        itemsCleared,
+        accuracyPercent,
+        durationSeconds,
+      } = parsed.data;
+
+      const priorBestAgg = await db.gameScore.aggregate({
+        where: {
+          userId: user.id,
+          courseId: KOREAN_COURSE_ID,
+          gameType: HANGAME_GAME_TYPE,
+        },
+        _max: { score: true },
+      });
+      const priorBest = priorBestAgg._max.score ?? 0;
+      const isPersonalBest = score > priorBest;
+
+      const xpEarned = calculateHangameXp({
+        difficulty,
+        itemsCleared,
+        maxCombo,
+        accuracyPercent,
+        score,
+      });
+
+      const created = await db.gameScore.create({
+        data: {
+          userId: user.id,
+          gameType: HANGAME_GAME_TYPE,
+          courseId: KOREAN_COURSE_ID,
+          score,
+          maxCombo,
+          wordsCleared: itemsCleared,
+          xpEarned,
+          metadataJson: JSON.stringify({
+            sessionId,
+            mode,
+            difficulty,
+            accuracyPercent,
+            durationSeconds,
+          }),
+        },
+      });
+
+      const minutesToAdd = Math.max(1, Math.round(durationSeconds / 60));
+      await awardXpAndActivity(db, user, xpEarned, minutesToAdd);
+      const stats = await buildUserStats(db, user.id, bucket);
+
+      res.status(201).json({
+        gameScore: mapHangameScoreRow(created),
+        xpEarned,
+        isPersonalBest,
+        stats,
+      });
+    } catch (err) {
+      next(err);
+    }
+  });
+
+  app.get('/api/hangame/scores', requireAuth, async (req: AuthedRequest, res, next) => {
+    try {
+      const response = await buildHangameScoresResponse(req.db!, req.authUser!.id);
+      res.json(response);
+    } catch (err) {
+      next(err);
+    }
+  });
+
   // Krillion Arcade Game Routes
   app.get('/api/game/scores', requireAuth, async (req: AuthedRequest, res, next) => {
     try {
@@ -1809,6 +2394,303 @@ export function createApp() {
       }
     }
   );
+
+  // Media Storage Abstraction Status (local dev vs Cloudflare R2 prod)
+  app.get('/api/media/status', (_req, res) => {
+    res.json(getMediaStorageStatus());
+  });
+
+  // Vocabulary & Grammar Bookmark Pins with editable mnemonics
+  app.get('/api/bookmarks', requireAuth, async (req: AuthedRequest, res, next) => {
+    try {
+      const rows = await req.db!.bookmarkPin.findMany({
+        where: { userId: req.authUser!.id },
+        orderBy: { updatedAt: 'desc' },
+      });
+      const bookmarks: BookmarkPinDTO[] = rows.map((r) => ({
+        id: r.id,
+        itemType: (r.itemType === 'grammar' || r.itemType === 'phrase' ? r.itemType : 'vocab'),
+        itemKey: r.itemKey,
+        term: r.term,
+        translation: r.translation,
+        romanization: r.romanization,
+        note: r.note,
+        createdAt: r.createdAt.toISOString(),
+        updatedAt: r.updatedAt.toISOString(),
+      }));
+      res.json({ bookmarks });
+    } catch (err) {
+      next(err);
+    }
+  });
+
+  app.post('/api/bookmarks', requireAuth, async (req: AuthedRequest, res, next) => {
+    try {
+      const parsed = CreateBookmarkSchema.safeParse(req.body);
+      if (!parsed.success) {
+        res.status(400).json({ error: 'Validation failed', details: parsed.error.flatten() });
+        return;
+      }
+      const userId = req.authUser!.id;
+      const saved = await req.db!.bookmarkPin.upsert({
+        where: { userId_itemKey: { userId, itemKey: parsed.data.itemKey } },
+        update: {
+          itemType: parsed.data.itemType,
+          term: parsed.data.term,
+          translation: parsed.data.translation,
+          romanization: parsed.data.romanization,
+          note: parsed.data.note,
+        },
+        create: {
+          userId,
+          itemType: parsed.data.itemType,
+          itemKey: parsed.data.itemKey,
+          term: parsed.data.term,
+          translation: parsed.data.translation,
+          romanization: parsed.data.romanization,
+          note: parsed.data.note,
+        },
+      });
+      res.status(201).json({
+        bookmark: {
+          id: saved.id,
+          itemType: saved.itemType,
+          itemKey: saved.itemKey,
+          term: saved.term,
+          translation: saved.translation,
+          romanization: saved.romanization,
+          note: saved.note,
+          createdAt: saved.createdAt.toISOString(),
+          updatedAt: saved.updatedAt.toISOString(),
+        },
+      });
+    } catch (err) {
+      next(err);
+    }
+  });
+
+  app.patch('/api/bookmarks/:id', requireAuth, async (req: AuthedRequest, res, next) => {
+    try {
+      const parsed = UpdateBookmarkSchema.safeParse(req.body);
+      if (!parsed.success) {
+        res.status(400).json({ error: 'Validation failed', details: parsed.error.flatten() });
+        return;
+      }
+      const existing = await req.db!.bookmarkPin.findUnique({
+        where: { id: String(req.params.id) },
+      });
+      if (!existing || existing.userId !== req.authUser!.id) {
+        res.status(404).json({ error: 'Bookmark not found' });
+        return;
+      }
+      const updated = await req.db!.bookmarkPin.update({
+        where: { id: existing.id },
+        data: { note: parsed.data.note },
+      });
+      res.json({
+        bookmark: {
+          id: updated.id,
+          itemType: updated.itemType,
+          itemKey: updated.itemKey,
+          term: updated.term,
+          translation: updated.translation,
+          romanization: updated.romanization,
+          note: updated.note,
+          createdAt: updated.createdAt.toISOString(),
+          updatedAt: updated.updatedAt.toISOString(),
+        },
+      });
+    } catch (err) {
+      next(err);
+    }
+  });
+
+  app.delete('/api/bookmarks/:id', requireAuth, async (req: AuthedRequest, res, next) => {
+    try {
+      const existing = await req.db!.bookmarkPin.findUnique({
+        where: { id: String(req.params.id) },
+      });
+      if (!existing || existing.userId !== req.authUser!.id) {
+        res.status(404).json({ error: 'Bookmark not found' });
+        return;
+      }
+      await req.db!.bookmarkPin.delete({ where: { id: existing.id } });
+      res.json({ ok: true });
+    } catch (err) {
+      next(err);
+    }
+  });
+
+  // Hangul Lab Stroke & Drill Mastery Persistence
+  app.get('/api/hangul/mastery', requireAuth, async (req: AuthedRequest, res, next) => {
+    try {
+      const rows = await req.db!.hangulMastery.findMany({
+        where: { userId: req.authUser!.id },
+        orderBy: { lastPracticedAt: 'desc' },
+      });
+      res.json({
+        mastery: rows.map((r) => ({
+          jamo: r.jamo,
+          category: r.category,
+          practiceCount: r.practiceCount,
+          bestAccuracy: r.bestAccuracy,
+          mastered: r.mastered,
+          lastPracticedAt: r.lastPracticedAt.toISOString(),
+        })),
+      });
+    } catch (err) {
+      next(err);
+    }
+  });
+
+  app.post('/api/hangul/mastery', requireAuth, async (req: AuthedRequest, res, next) => {
+    try {
+      const parsed = UpsertHangulMasterySchema.safeParse(req.body);
+      if (!parsed.success) {
+        res.status(400).json({ error: 'Validation failed', details: parsed.error.flatten() });
+        return;
+      }
+      const userId = req.authUser!.id;
+      const existing = await req.db!.hangulMastery.findUnique({
+        where: { userId_jamo: { userId, jamo: parsed.data.jamo } },
+      });
+      const bestAccuracy = Math.max(existing?.bestAccuracy ?? 0, parsed.data.accuracy);
+      const mastered = bestAccuracy >= 70;
+      const saved = await req.db!.hangulMastery.upsert({
+        where: { userId_jamo: { userId, jamo: parsed.data.jamo } },
+        update: {
+          category: parsed.data.category,
+          practiceCount: { increment: 1 },
+          bestAccuracy,
+          mastered,
+          lastPracticedAt: new Date(),
+        },
+        create: {
+          userId,
+          jamo: parsed.data.jamo,
+          category: parsed.data.category,
+          practiceCount: 1,
+          bestAccuracy,
+          mastered,
+          lastPracticedAt: new Date(),
+        },
+      });
+      res.status(201).json({
+        entry: {
+          jamo: saved.jamo,
+          category: saved.category,
+          practiceCount: saved.practiceCount,
+          bestAccuracy: saved.bestAccuracy,
+          mastered: saved.mastered,
+          lastPracticedAt: saved.lastPracticedAt.toISOString(),
+        },
+      });
+    } catch (err) {
+      next(err);
+    }
+  });
+
+  // Hangame Infinite Sandbox Pool & Session Logging
+  app.get('/api/hangame/pool', requireAuth, async (req: AuthedRequest, res, next) => {
+    try {
+      const [vocabItems, logs] = await Promise.all([
+        req.db!.vocabularyItem.findMany({
+          where: { courseId: KOREAN_COURSE_ID },
+          orderBy: { id: 'asc' },
+        }),
+        req.db!.hangameSandboxLog.findMany({
+          where: { userId: req.authUser!.id },
+          orderBy: { createdAt: 'desc' },
+          take: 40,
+        }),
+      ]);
+
+      const missCounts = new Map<string, number>();
+      for (const log of logs) {
+        try {
+          const missed = JSON.parse(log.missedJson) as Array<{ itemId?: string }>;
+          for (const m of missed) {
+            if (m.itemId) missCounts.set(m.itemId, (missCounts.get(m.itemId) ?? 0) + 1);
+          }
+        } catch {
+          // ignore malformed historical row
+        }
+      }
+
+      const words: HangameSandboxItemDTO[] = vocabItems.map((v) => ({
+        id: `word:${v.id}`,
+        contentType: 'words',
+        target: v.term,
+        romanization: v.phonetic,
+        translation: v.translation,
+        audioUrl: resolveMediaAsset({ language: 'ko', level: 'a1', vocabId: v.id, speed: '1.0' }).url,
+        missCount: missCounts.get(`word:${v.id}`) ?? 0,
+      }));
+
+      const sentences: HangameSandboxItemDTO[] = vocabItems
+        .filter((v) => v.exampleSentence.trim().length > 0)
+        .map((v) => ({
+          id: `sent:${v.id}`,
+          contentType: 'sentences',
+          target: v.exampleSentence,
+          romanization: v.phonetic,
+          translation: v.exampleTranslation,
+          audioUrl: resolveMediaAsset({ language: 'ko', level: 'a1', vocabId: `${v.id}_s`, speed: '1.0' }).url,
+          missCount: missCounts.get(`sent:${v.id}`) ?? 0,
+        }));
+
+      res.json({
+        courseId: KOREAN_COURSE_ID,
+        words,
+        sentences,
+      });
+    } catch (err) {
+      next(err);
+    }
+  });
+
+  app.post('/api/hangame/session', requireAuth, async (req: AuthedRequest, res, next) => {
+    try {
+      const parsed = SubmitHangameSandboxSessionSchema.safeParse(req.body);
+      if (!parsed.success) {
+        res.status(400).json({ error: 'Validation failed', details: parsed.error.flatten() });
+        return;
+      }
+      const db = req.db!;
+      const user = req.authUser!;
+      const bucket = req.authBucket!;
+      const { mode, contentType, completedCount, correctCount, streakBest, durationSeconds, missedItems } =
+        parsed.data;
+
+      const safeCorrect = Math.min(correctCount, completedCount);
+      const xpEarned = Math.min(60, Math.max(5, safeCorrect * 2 + Math.floor(streakBest / 2)));
+
+      await db.hangameSandboxLog.create({
+        data: {
+          userId: user.id,
+          mode,
+          contentType,
+          completedCount,
+          correctCount: safeCorrect,
+          streakBest,
+          durationSeconds,
+          xpEarned,
+          missedJson: JSON.stringify(missedItems),
+        },
+      });
+
+      await awardXpAndActivity(db, user, xpEarned, Math.max(1, Math.round(durationSeconds / 60)));
+      const stats = await buildUserStats(db, user.id, bucket);
+
+      res.status(201).json({
+        saved: true,
+        xpEarned,
+        stats,
+      });
+    } catch (err) {
+      next(err);
+    }
+  });
 
   app.use(
     (

@@ -12,20 +12,46 @@ import type {
   CourseExamResultDTO,
   DataBucket,
   DemoAccountPreset,
+  EndKokoaCallInput,
   ErrorChallengeDTO,
   ErrorChallengeResultDTO,
   GameScoreDTO,
+  HangameDifficulty,
+  HangameMode,
+  HangameScoresResponseDTO,
+  HangameSessionResponseDTO,
+  HangameSubmitResponseDTO,
   ImportCourseInput,
   KnownWordStatus,
+  KokoaConfigDTO,
+  KokoaConfigResponseDTO,
+  KokoaEndResponseDTO,
+  KokoaHistoryResponseDTO,
+  KokoaSessionDTO,
+  KokoaStartResponseDTO,
+  KokoaTurnResponseDTO,
+  KoreanStatsOverviewDTO,
   LessonDetailDTO,
   LibraryCourseDTO,
+  SendKokoaTurnInput,
   SrsReviewMode,
   SrsStateDTO,
+  StartKokoaCallInput,
+  StatsRange,
+  SubmitHangameScoreInput,
   UnitTestDTO,
   UnitTestResultDTO,
+  UpdateKokoaConfigInput,
   UserProfileDTO,
   UserStatsDTO,
   VocabularyItemDTO,
+  BookmarkPinDTO,
+  CreateBookmarkInput,
+  HangameSandboxPoolResponseDTO,
+  HangameSandboxSessionSubmitResponseDTO,
+  HangulMasteryDTO,
+  SubmitHangameSandboxSessionInput,
+  UpsertHangulMasteryInput,
 } from '@triolingo/shared';
 
 const API_BASE = import.meta.env.VITE_API_URL ?? '/api';
@@ -421,5 +447,113 @@ export const api = {
     request<ErrorChallengeResultDTO>('/challenges/errors/submit', {
       method: 'POST',
       body: JSON.stringify(payload),
+    }),
+
+  // Korean Edition: Kokoa Speaking Studio (/api/kokoa/*)
+  getKokoaConfig: async (): Promise<KokoaConfigDTO> => {
+    const data = await request<{ kokoaConfig: KokoaConfigDTO }>('/kokoa/config');
+    return data.kokoaConfig;
+  },
+
+  updateKokoaConfig: (payload: UpdateKokoaConfigInput) =>
+    request<KokoaConfigResponseDTO>('/kokoa/config', {
+      method: 'PATCH',
+      body: JSON.stringify(payload),
+    }),
+
+  startKokoaCall: (payload: StartKokoaCallInput) =>
+    request<KokoaStartResponseDTO>('/kokoa/start', {
+      method: 'POST',
+      body: JSON.stringify(payload),
+    }),
+
+  sendKokoaTurn: (payload: SendKokoaTurnInput) =>
+    request<KokoaTurnResponseDTO>('/kokoa/turn', {
+      method: 'POST',
+      body: JSON.stringify(payload),
+    }),
+
+  endKokoaCall: (payload: EndKokoaCallInput) =>
+    request<KokoaEndResponseDTO>('/kokoa/end', {
+      method: 'POST',
+      body: JSON.stringify(payload),
+    }),
+
+  getKokoaHistory: async (): Promise<KokoaSessionDTO[]> => {
+    const data = await request<KokoaHistoryResponseDTO>('/kokoa/history');
+    return data.sessions;
+  },
+
+  // Korean Edition: Stats Overview (/api/stats/overview)
+  getStatsOverview: (range: StatsRange = '7d') =>
+    request<KoreanStatsOverviewDTO>(
+      `/stats/overview?range=${encodeURIComponent(range)}`
+    ),
+
+  // Korean Edition: Hangame Arcade (/api/hangame/*)
+  getHangameSession: (params: {
+    mode?: HangameMode;
+    difficulty?: HangameDifficulty;
+    limit?: number;
+  }) => {
+    const qs = new URLSearchParams();
+    if (params.mode) qs.set('mode', params.mode);
+    if (params.difficulty) qs.set('difficulty', params.difficulty);
+    if (params.limit !== undefined) qs.set('limit', String(params.limit));
+    const query = qs.toString();
+    return request<HangameSessionResponseDTO>(
+      `/hangame/session${query ? `?${query}` : ''}`
+    );
+  },
+
+  submitHangameScore: (payload: SubmitHangameScoreInput) =>
+    request<HangameSubmitResponseDTO>('/hangame/submit', {
+      method: 'POST',
+      body: JSON.stringify(payload),
+    }),
+
+  getHangameScores: () => request<HangameScoresResponseDTO>('/hangame/scores'),
+
+  // Korean Edition: Infinite Hangame Sandbox (/api/hangame/pool & POST /api/hangame/session)
+  getHangameSandboxPool: () => request<HangameSandboxPoolResponseDTO>('/hangame/pool'),
+
+  submitHangameSandboxSession: (payload: SubmitHangameSandboxSessionInput) =>
+    request<HangameSandboxSessionSubmitResponseDTO>('/hangame/session', {
+      method: 'POST',
+      body: JSON.stringify(payload),
+    }),
+
+  // Korean Edition: Hangul Lab Mastery & Bookmark Note Pins
+  getHangulMastery: async (): Promise<HangulMasteryDTO[]> => {
+    const data = await request<{ mastery: HangulMasteryDTO[] }>('/hangul/mastery');
+    return data.mastery;
+  },
+
+  upsertHangulMastery: (payload: UpsertHangulMasteryInput) =>
+    request<{ entry: HangulMasteryDTO }>('/hangul/mastery', {
+      method: 'POST',
+      body: JSON.stringify(payload),
+    }),
+
+  getBookmarks: async (): Promise<BookmarkPinDTO[]> => {
+    const data = await request<{ bookmarks: BookmarkPinDTO[] }>('/bookmarks');
+    return data.bookmarks;
+  },
+
+  saveBookmark: (payload: CreateBookmarkInput) =>
+    request<{ bookmark: BookmarkPinDTO }>('/bookmarks', {
+      method: 'POST',
+      body: JSON.stringify(payload),
+    }),
+
+  updateBookmarkNote: (id: string, note: string) =>
+    request<{ bookmark: BookmarkPinDTO }>(`/bookmarks/${encodeURIComponent(id)}`, {
+      method: 'PATCH',
+      body: JSON.stringify({ note }),
+    }),
+
+  deleteBookmark: (id: string) =>
+    request<{ ok: boolean }>(`/bookmarks/${encodeURIComponent(id)}`, {
+      method: 'DELETE',
     }),
 };

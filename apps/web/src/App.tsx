@@ -1,4 +1,4 @@
-import React, { useCallback, useEffect, useRef, useState } from 'react';
+import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
   BarChart3,
   Brain,
@@ -7,6 +7,7 @@ import {
   Gamepad2,
   Library,
   Moon,
+  PenTool,
   PhoneCall,
   Shield,
   Sun,
@@ -14,47 +15,40 @@ import {
   User,
   Zap,
 } from 'lucide-react';
-import type {
-  AccountLevelDTO,
-  AuthSessionResponse,
-  CourseDTO,
-  CourseExamDTO,
-  DataBucket,
-  LessonDetailDTO,
-  LessonSummaryDTO,
-  UnitDTO,
-  UnitTestDTO,
-  UserProfileDTO,
-  UserStatsDTO,
+import {
+  KOREAN_COURSE_ID,
+  type AccountLevelDTO,
+  type AuthSessionResponse,
+  type CourseDTO,
+  type CourseExamDTO,
+  type DataBucket,
+  type LessonDetailDTO,
+  type LessonSummaryDTO,
+  type UnitDTO,
+  type UnitTestDTO,
+  type UserProfileDTO,
+  type UserStatsDTO,
 } from '@triolingo/shared';
 import { api, clearStoredSession, getStoredToken, setStoredBucket } from './lib/api';
+import { pathFromRouteKey, useEditionRouter, type AppRouteKey } from './lib/router';
 import { TriolingoLogo } from './components/TriolingoLogo';
 import { AuthScreen } from './components/AuthScreen';
 import { CoursePathView } from './components/CoursePathView';
 import { LessonPlayer } from './components/LessonPlayer';
 import { SrsReviewHub } from './components/SrsReviewHub';
-import { AnalyticsDashboard } from './components/AnalyticsDashboard';
+import { StatsPage } from './components/StatsPage';
 import { ProfileView } from './components/ProfileView';
-import { ChingoCallStudio } from './components/ChingoCallStudio';
-import { WriterGame } from './components/WriterGame';
+import { KokoaCallStudio } from './components/KokoaCallStudio';
+import { HangulLabPage } from './components/HangulLabPage';
+import { HangamePage } from './components/HangamePage';
 import { LibraryView } from './components/LibraryView';
 import { UnitTestRunner } from './components/UnitTestRunner';
 import { CourseExamRunner } from './components/CourseExamRunner';
 import { ArenaView } from './components/ArenaView';
 import { LevelUpModal } from './components/LevelUpModal';
 
-type AppTab =
-  | 'learn'
-  | 'arena'
-  | 'call'
-  | 'writer'
-  | 'review'
-  | 'library'
-  | 'analytics'
-  | 'profile';
-
 export const App: React.FC = () => {
-  const [tab, setTab] = useState<AppTab>('learn');
+  const { route, navigate } = useEditionRouter();
   const [darkMode, setDarkMode] = useState<boolean>(() => {
     if (typeof window === 'undefined') return false;
     return localStorage.getItem('triolingo-theme') === 'dark';
@@ -66,6 +60,7 @@ export const App: React.FC = () => {
   const [activeLesson, setActiveLesson] = useState<LessonDetailDTO | null>(null);
   const [activeUnitTest, setActiveUnitTest] = useState<UnitTestDTO | null>(null);
   const [activeCourseExam, setActiveCourseExam] = useState<CourseExamDTO | null>(null);
+  const [weakSpotTargets, setWeakSpotTargets] = useState<string[]>([]);
   const [levelUpBanner, setLevelUpBanner] = useState<{
     levelInfo: AccountLevelDTO;
     previousLevel: number;
@@ -93,6 +88,7 @@ export const App: React.FC = () => {
   }, [darkMode]);
 
   const loadAuthenticatedWorkspace = useCallback(async () => {
+    setError(null);
     const [me, coursesData] = await Promise.all([api.getMe(), api.getCourses()]);
     setUser(me.user);
     prevLevelRef.current = me.stats.accountLevel.level;
@@ -117,7 +113,7 @@ export const App: React.FC = () => {
         setInitializing(false);
       }
     };
-    boot();
+    void boot();
   }, [loadAuthenticatedWorkspace]);
 
   const handleAuthenticated = async (session: AuthSessionResponse) => {
@@ -125,7 +121,7 @@ export const App: React.FC = () => {
     prevLevelRef.current = session.stats.accountLevel.level;
     setStats(session.stats);
     setDarkMode(session.user.preferredTheme === 'dark');
-    setTab('learn');
+    navigate('learn', true);
     setActiveLesson(null);
     setActiveUnitTest(null);
     setActiveCourseExam(null);
@@ -148,8 +144,19 @@ export const App: React.FC = () => {
     setActiveUnitTest(null);
     setActiveCourseExam(null);
     setLevelUpBanner(null);
-    setTab('learn');
+    navigate('learn', true);
   };
+
+  const koreanCourses = useMemo(() => {
+    const koOnly = courses.filter((c) => c.id === KOREAN_COURSE_ID);
+    return koOnly.length > 0 ? koOnly : courses;
+  }, [courses]);
+
+  const resolvedActiveCourseId = useMemo(() => {
+    const hasKorean = koreanCourses.some((c) => c.id === KOREAN_COURSE_ID);
+    if (hasKorean) return KOREAN_COURSE_ID;
+    return koreanCourses[0]?.id ?? stats?.activeCourseId ?? KOREAN_COURSE_ID;
+  }, [koreanCourses, stats?.activeCourseId]);
 
   const handleSelectCourse = async (courseId: string) => {
     const updated = await api.updateSettings({ activeCourseId: courseId });
@@ -195,12 +202,28 @@ export const App: React.FC = () => {
     }
   };
 
+  const handleNavClick = (
+    e: React.MouseEvent<HTMLAnchorElement>,
+    key: AppRouteKey
+  ) => {
+    if (e.metaKey || e.ctrlKey || e.shiftKey || e.altKey || e.button !== 0) {
+      return;
+    }
+    e.preventDefault();
+    setActiveLesson(null);
+    setActiveUnitTest(null);
+    setActiveCourseExam(null);
+    navigate(key);
+  };
+
   if (initializing) {
     return (
-      <div className="min-h-screen flex items-center justify-center p-6">
-        <div className="tactile-card rounded-3xl p-8 text-center space-y-3">
+      <div className="min-h-screen flex items-center justify-center p-6 bg-[var(--bg-canvas)]">
+        <div className="editorial-card rounded-2xl p-8 text-center space-y-3">
           <TriolingoLogo size={40} />
-          <p className="text-sm text-slate-500">Restoring your session...</p>
+          <p className="text-sm text-[var(--text-secondary)]">
+            Restoring your Korean study session...
+          </p>
         </div>
       </div>
     );
@@ -208,23 +231,23 @@ export const App: React.FC = () => {
 
   if (!user || !stats) {
     return (
-      <div className="min-h-screen w-full flex flex-col overflow-x-hidden">
+      <div className="min-h-screen w-full flex flex-col overflow-x-hidden bg-[var(--bg-canvas)]">
         <div className="fixed top-4 right-4 z-50">
           <button
             type="button"
             onClick={handleToggleTheme}
-            className="inline-flex items-center gap-2 px-3.5 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-white/95 dark:bg-slate-800/95 text-slate-700 dark:text-slate-200 text-xs font-bold shadow-sm hover:border-indigo-400 transition cursor-pointer"
+            className="min-h-[44px] inline-flex items-center gap-2 px-3.5 py-2 rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-surface)] text-[var(--text-primary)] text-xs font-medium hover:border-[var(--border-strong)] transition"
             aria-label={darkMode ? 'Switch to light mode' : 'Switch to dark mode'}
           >
             {darkMode ? (
               <>
-                <Sun className="w-4 h-4 text-amber-500" />
-                <span>Light Mode</span>
+                <Sun className="w-4 h-4 text-[var(--accent-ochre)]" aria-hidden="true" />
+                <span>Light</span>
               </>
             ) : (
               <>
-                <Moon className="w-4 h-4 text-indigo-500" />
-                <span>Dark Mode</span>
+                <Moon className="w-4 h-4 text-[var(--accent-indigo)]" aria-hidden="true" />
+                <span>Dark</span>
               </>
             )}
           </button>
@@ -235,18 +258,19 @@ export const App: React.FC = () => {
   }
 
   const navItems: Array<{
-    id: AppTab;
+    id: AppRouteKey;
     label: string;
     icon: React.ElementType;
     badge?: number;
   }> = [
     { id: 'learn', label: 'Learn', icon: Compass },
-    { id: 'arena', label: 'Arena', icon: Swords },
-    { id: 'call', label: 'Call Chingo', icon: PhoneCall },
-    { id: 'writer', label: 'Writer', icon: Gamepad2 },
+    { id: 'hangul', label: 'Hangul Lab', icon: PenTool },
+    { id: 'kokoa', label: 'Kokoa', icon: PhoneCall },
+    { id: 'hangame', label: 'Hangame', icon: Gamepad2 },
     { id: 'review', label: 'Anki', icon: Brain, badge: stats.dueSrsCount },
+    { id: 'arena', label: 'Arena', icon: Swords },
+    { id: 'stats', label: 'Stats', icon: BarChart3 },
     { id: 'library', label: 'Library', icon: Library },
-    { id: 'analytics', label: 'Analytics', icon: BarChart3 },
     { id: 'profile', label: 'Profile', icon: User },
   ];
 
@@ -259,33 +283,30 @@ export const App: React.FC = () => {
       .filter(Boolean)
       .slice(0, 2)
       .map((p) => p[0]?.toUpperCase() ?? '')
-      .join('') || 'TR';
+      .join('') || 'KR';
 
   return (
-    <div className="min-h-screen w-full flex flex-col overflow-x-hidden">
-      {/* Top Navigation */}
-      <header className="sticky top-0 z-40 border-b border-slate-200/80 dark:border-slate-800 bg-white/90 dark:bg-slate-900/90 backdrop-blur-md">
+    <div className="min-h-screen w-full flex flex-col overflow-x-hidden bg-[var(--bg-canvas)] text-[var(--text-primary)]">
+      {/* Top Editorial Header */}
+      <header className="sticky top-0 z-40 border-b border-[var(--border-subtle)] bg-[var(--bg-surface)]">
         <div className="max-w-6xl w-full mx-auto px-4 sm:px-6">
-          {/* Primary Top Row: Brand + Live Telemetry + Theme Toggle */}
           <div className="h-14 flex items-center justify-between gap-3">
             <div className="flex items-center gap-3 shrink-0">
-              <button
-                type="button"
-                onClick={() => {
-                  setActiveLesson(null);
-                  setActiveUnitTest(null);
-                  setActiveCourseExam(null);
-                  setTab('learn');
-                }}
-                className="text-left cursor-pointer"
+              <a
+                href={pathFromRouteKey('learn')}
+                onClick={(e) => handleNavClick(e, 'learn')}
+                className="inline-flex items-center gap-2 text-left"
               >
-                <TriolingoLogo size={34} />
-              </button>
+                <TriolingoLogo size={32} />
+                <span className="hidden sm:inline font-hangul text-xs font-medium px-2 py-0.5 rounded border border-[var(--border-subtle)] bg-[var(--bg-subtle)] text-[var(--text-secondary)]">
+                  한국어
+                </span>
+              </a>
               <span
-                className={`hidden sm:inline-flex px-2 py-0.5 rounded-full text-[10px] font-bold uppercase tracking-wider ${
+                className={`hidden sm:inline-flex px-2 py-0.5 rounded text-[10px] font-mono-num font-semibold uppercase tracking-wide border ${
                   user.bucket === 'live'
-                    ? 'bg-emerald-100 text-emerald-800 dark:bg-emerald-950/70 dark:text-emerald-300'
-                    : 'bg-indigo-100 text-indigo-800 dark:bg-indigo-950/70 dark:text-indigo-300'
+                    ? 'border-[var(--accent-jade)]/40 bg-[var(--accent-jade-soft)] text-[var(--accent-jade)]'
+                    : 'border-[var(--accent-indigo)]/40 bg-[var(--accent-indigo-soft)] text-[var(--accent-indigo)]'
                 }`}
                 title={`Active data bucket: ${user.bucket}`}
               >
@@ -293,78 +314,72 @@ export const App: React.FC = () => {
               </span>
             </div>
 
-            {/* Live Habit Telemetry + User Pill + Prominent Theme Toggle */}
             <div className="flex items-center gap-2 shrink-0">
               <div
-                className="hidden sm:inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-xl bg-amber-50 dark:bg-amber-950/50 text-amber-700 dark:text-amber-300 text-xs font-bold"
-                title={`Account Level ${stats.accountLevel.level}: ${stats.accountLevel.title} (Informational only)`}
+                className="hidden sm:inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-canvas)] text-[var(--accent-ochre)] text-xs font-mono-num font-semibold"
+                title={`Account Level ${stats.accountLevel.level}: ${stats.accountLevel.title}`}
               >
-                <span className="font-phonetic">Lv.{stats.accountLevel.level}</span>
+                <span>Lv.{stats.accountLevel.level}</span>
               </div>
 
               <div
-                className="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-xl bg-orange-50 dark:bg-orange-950/50 text-[#FF6B4A] text-xs font-bold"
+                className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-canvas)] text-[var(--accent-coral)] text-xs font-mono-num font-semibold"
                 title="Daily Streak"
               >
-                <Flame className="w-4 h-4 fill-current" />
+                <Flame className="w-3.5 h-3.5" aria-hidden="true" />
                 <span>{stats.streakDays}</span>
               </div>
 
               <div
-                className="hidden sm:inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-xl bg-indigo-50 dark:bg-indigo-950/50 text-indigo-700 dark:text-indigo-300 text-xs font-bold"
+                className="hidden sm:inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-canvas)] text-[var(--accent-indigo)] text-xs font-mono-num font-semibold"
                 title="Daily XP Progress"
               >
-                <Zap className="w-4 h-4 fill-current" />
-                <span className="font-phonetic">
+                <Zap className="w-3.5 h-3.5" aria-hidden="true" />
+                <span>
                   {stats.dailyXp}/{stats.dailyXpGoal} XP
                 </span>
               </div>
 
               <div
-                className="hidden lg:inline-flex items-center gap-1 px-2.5 py-1.5 rounded-xl bg-sky-50 dark:bg-sky-950/50 text-sky-700 dark:text-sky-300 text-xs font-bold"
+                className="hidden lg:inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-canvas)] text-[var(--accent-jade)] text-xs font-mono-num font-semibold"
                 title="Streak Freezes Available"
               >
-                <Shield className="w-3.5 h-3.5" />
+                <Shield className="w-3.5 h-3.5" aria-hidden="true" />
                 <span>{stats.streakFreezes}</span>
               </div>
 
-              <button
-                type="button"
-                onClick={() => {
-                  setActiveLesson(null);
-                  setActiveUnitTest(null);
-                  setActiveCourseExam(null);
-                  setTab('profile');
-                }}
-                className="inline-flex items-center gap-2 pl-1.5 pr-2.5 py-1 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 hover:border-indigo-400 transition cursor-pointer"
+              <a
+                href={pathFromRouteKey('profile')}
+                onClick={(e) => handleNavClick(e, 'profile')}
+                className="min-h-[38px] inline-flex items-center gap-2 pl-1.5 pr-2.5 py-1 rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-canvas)] hover:border-[var(--border-strong)] transition"
                 title={`Signed in as ${user.displayName} (${user.bucket})`}
               >
                 <span
-                  className="w-6 h-6 rounded-lg text-white font-display font-bold text-[10px] flex items-center justify-center"
+                  className="w-6 h-6 rounded text-white font-semibold text-[10px] flex items-center justify-center"
                   style={{ backgroundColor: user.avatarColor }}
                 >
                   {userInitials}
                 </span>
-                <span className="hidden md:inline text-xs font-bold text-slate-700 dark:text-slate-200">
+                <span className="hidden md:inline text-xs font-medium text-[var(--text-primary)]">
                   @{user.username}
                 </span>
-              </button>
+              </a>
 
               <button
                 type="button"
                 onClick={handleToggleTheme}
-                className="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-700 dark:text-slate-200 text-xs font-bold hover:border-indigo-400 transition cursor-pointer"
+                className="min-h-[38px] inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-canvas)] text-[var(--text-primary)] text-xs font-medium hover:border-[var(--border-strong)] transition"
                 aria-label={darkMode ? 'Switch to light mode' : 'Switch to dark mode'}
                 title={darkMode ? 'Switch to Light Mode' : 'Switch to Dark Mode'}
               >
                 {darkMode ? (
                   <>
-                    <Sun className="w-4 h-4 text-amber-500" />
+                    <Sun className="w-4 h-4 text-[var(--accent-ochre)]" aria-hidden="true" />
                     <span className="hidden sm:inline">Light</span>
                   </>
                 ) : (
                   <>
-                    <Moon className="w-4 h-4 text-indigo-500" />
+                    <Moon className="w-4 h-4 text-[var(--accent-indigo)]" aria-hidden="true" />
                     <span className="hidden sm:inline">Dark</span>
                   </>
                 )}
@@ -372,36 +387,38 @@ export const App: React.FC = () => {
             </div>
           </div>
 
-          {/* Centered Navigation Pill Row (Desktop) */}
+          {/* Desktop Navigation Row */}
           {!inModalActivity && (
-            <div className="hidden md:flex items-center justify-center pb-2.5">
-              <nav className="inline-flex flex-wrap items-center justify-center gap-1 bg-slate-100 dark:bg-slate-800 p-1 rounded-2xl">
-                {navItems.map((item) => {
-                  const Icon = item.icon;
-                  const active = tab === item.id;
-                  return (
-                    <button
-                      key={item.id}
-                      type="button"
-                      onClick={() => setTab(item.id)}
-                      className={`px-3 py-1.5 rounded-xl text-xs font-bold inline-flex items-center gap-1.5 whitespace-nowrap transition cursor-pointer ${
-                        active
-                          ? 'bg-white dark:bg-slate-700 text-indigo-700 dark:text-indigo-300 shadow-sm'
-                          : 'text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white'
-                      }`}
-                    >
-                      <Icon className="w-4 h-4 shrink-0" />
-                      <span>{item.label}</span>
-                      {typeof item.badge === 'number' && item.badge > 0 && (
-                        <span className="px-1.5 py-0.5 rounded-full text-[10px] bg-[#FF6B4A] text-white font-phonetic">
-                          {item.badge}
-                        </span>
-                      )}
-                    </button>
-                  );
-                })}
-              </nav>
-            </div>
+            <nav
+              aria-label="Primary navigation"
+              className="hidden md:flex items-center gap-1 pb-2 overflow-x-auto"
+            >
+              {navItems.map((item) => {
+                const Icon = item.icon;
+                const active = route === item.id;
+                return (
+                  <a
+                    key={item.id}
+                    href={pathFromRouteKey(item.id)}
+                    aria-current={active ? 'page' : undefined}
+                    onClick={(e) => handleNavClick(e, item.id)}
+                    className={`min-h-[38px] px-3 py-1.5 rounded-lg text-xs font-medium inline-flex items-center gap-1.5 whitespace-nowrap border transition ${
+                      active
+                        ? 'bg-[var(--accent-indigo-soft)] border-[var(--accent-indigo)] text-[var(--accent-indigo)] font-semibold'
+                        : 'bg-transparent border-transparent text-[var(--text-secondary)] hover:text-[var(--text-primary)] hover:bg-[var(--bg-subtle)]'
+                    }`}
+                  >
+                    <Icon className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
+                    <span>{item.label}</span>
+                    {typeof item.badge === 'number' && item.badge > 0 && (
+                      <span className="px-1.5 py-0.5 rounded text-[10px] font-mono-num bg-[var(--accent-coral)] text-white dark:text-[#121211]">
+                        {item.badge}
+                      </span>
+                    )}
+                  </a>
+                );
+              })}
+            </nav>
           )}
         </div>
       </header>
@@ -409,12 +426,15 @@ export const App: React.FC = () => {
       {/* Main Content */}
       <main className="flex-1 max-w-6xl w-full mx-auto px-4 sm:px-6 py-6 sm:py-8 pb-24 md:pb-12">
         {error ? (
-          <div className="tactile-card rounded-3xl p-8 text-center space-y-3 border-rose-300">
-            <p className="font-display font-bold text-rose-600">{error}</p>
+          <div
+            role="alert"
+            className="editorial-card rounded-2xl p-8 text-center space-y-3 border-[var(--accent-coral)]"
+          >
+            <p className="font-semibold text-[var(--accent-coral)]">{error}</p>
             <button
               type="button"
-              onClick={loadAuthenticatedWorkspace}
-              className="px-4 py-2 rounded-xl bg-indigo-600 text-white text-sm font-bold cursor-pointer"
+              onClick={() => void loadAuthenticatedWorkspace()}
+              className="min-h-[44px] px-4 py-2 rounded-lg bg-[var(--accent-indigo)] text-white dark:text-[#121211] text-sm font-semibold"
             >
               Retry
             </button>
@@ -440,48 +460,50 @@ export const App: React.FC = () => {
             onExit={() => setActiveCourseExam(null)}
             onCompleted={handleLessonComplete}
           />
-        ) : tab === 'learn' ? (
+        ) : route === 'learn' ? (
           <CoursePathView
-            courses={courses}
-            activeCourseId={stats.activeCourseId}
+            courses={koreanCourses}
+            activeCourseId={resolvedActiveCourseId}
             isDev={isDev}
             onSelectCourse={handleSelectCourse}
             onStartLesson={handleStartLesson}
             onStartUnitTest={handleStartUnitTest}
             onStartCourseExam={handleStartCourseExam}
             dueSrsCount={stats.dueSrsCount}
-            onOpenReview={() => setTab('review')}
+            onOpenReview={() => navigate('review')}
           />
-        ) : tab === 'arena' ? (
+        ) : route === 'hangul' ? (
+          <HangulLabPage />
+        ) : route === 'kokoa' ? (
+          <KokoaCallStudio courses={koreanCourses} onStatsUpdated={handleStatsUpdated} />
+        ) : route === 'hangame' ? (
+          <HangamePage
+            onStatsUpdated={handleStatsUpdated}
+            focusTargets={weakSpotTargets}
+            onClearFocus={() => setWeakSpotTargets([])}
+          />
+        ) : route === 'stats' ? (
+          <StatsPage
+            onStatsUpdated={handleStatsUpdated}
+            onDrillWeakSpots={(targets) => {
+              setWeakSpotTargets(targets);
+              navigate('hangame');
+            }}
+          />
+        ) : route === 'arena' ? (
           <ArenaView
-            courses={courses}
-            activeCourseId={stats.activeCourseId}
+            courses={koreanCourses}
+            activeCourseId={resolvedActiveCourseId}
             isDev={isDev}
             onStatsUpdated={handleStatsUpdated}
           />
-        ) : tab === 'call' ? (
-          <ChingoCallStudio
-            courses={courses}
-            activeCourseId={stats.activeCourseId}
-            chingoConfig={user.chingoConfig}
-            onChingoConfigUpdated={(cfg) =>
-              setUser((prev) => (prev ? { ...prev, chingoConfig: cfg } : prev))
-            }
-            onStatsUpdated={handleStatsUpdated}
-          />
-        ) : tab === 'writer' ? (
-          <WriterGame
-            courses={courses}
-            activeCourseId={stats.activeCourseId}
-            onStatsUpdated={handleStatsUpdated}
-          />
-        ) : tab === 'review' ? (
+        ) : route === 'review' ? (
           <SrsReviewHub
-            courses={courses}
-            activeCourseId={stats.activeCourseId}
+            courses={koreanCourses}
+            activeCourseId={resolvedActiveCourseId}
             onStatsUpdated={handleStatsUpdated}
           />
-        ) : tab === 'library' ? (
+        ) : route === 'library' ? (
           <LibraryView
             onCourseImported={async () => {
               const updatedCourses = await api.getCourses();
@@ -489,17 +511,11 @@ export const App: React.FC = () => {
             }}
             onStatsUpdated={handleStatsUpdated}
           />
-        ) : tab === 'analytics' ? (
-          <AnalyticsDashboard
-            stats={stats}
-            courses={courses}
-            onStatsUpdated={handleStatsUpdated}
-          />
         ) : (
           <ProfileView
             user={user}
             stats={stats}
-            courses={courses}
+            courses={koreanCourses}
             darkMode={darkMode}
             onToggleTheme={handleToggleTheme}
             onProfileUpdated={(updatedUser, updatedStats) => {
@@ -519,24 +535,28 @@ export const App: React.FC = () => {
 
       {/* Mobile Bottom Nav */}
       {!inModalActivity && (
-        <nav className="md:hidden fixed bottom-0 inset-x-0 z-40 border-t border-slate-200 dark:border-slate-800 bg-white/95 dark:bg-slate-900/95 backdrop-blur-md flex justify-start sm:justify-around overflow-x-auto px-2 py-2 gap-1">
+        <nav
+          aria-label="Mobile navigation"
+          className="md:hidden fixed bottom-0 inset-x-0 z-40 border-t border-[var(--border-subtle)] bg-[var(--bg-surface)] flex justify-start sm:justify-around overflow-x-auto px-2 py-1.5 gap-1"
+        >
           {navItems.map((item) => {
             const Icon = item.icon;
-            const active = tab === item.id;
+            const active = route === item.id;
             return (
-              <button
+              <a
                 key={item.id}
-                type="button"
-                onClick={() => setTab(item.id)}
-                className={`flex flex-col items-center gap-0.5 px-3 py-1 text-[11px] font-bold shrink-0 whitespace-nowrap cursor-pointer ${
+                href={pathFromRouteKey(item.id)}
+                aria-current={active ? 'page' : undefined}
+                onClick={(e) => handleNavClick(e, item.id)}
+                className={`min-h-[44px] min-w-[56px] flex flex-col items-center justify-center gap-0.5 px-2.5 py-1 rounded-lg text-[11px] font-medium shrink-0 whitespace-nowrap transition ${
                   active
-                    ? 'text-indigo-600 dark:text-indigo-400'
-                    : 'text-slate-500 dark:text-slate-400'
+                    ? 'text-[var(--accent-indigo)] bg-[var(--accent-indigo-soft)] font-semibold'
+                    : 'text-[var(--text-secondary)]'
                 }`}
               >
-                <Icon className="w-5 h-5" />
+                <Icon className="w-4 h-4" aria-hidden="true" />
                 <span>{item.label}</span>
-              </button>
+              </a>
             );
           })}
         </nav>
