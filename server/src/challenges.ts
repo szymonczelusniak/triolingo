@@ -1,6 +1,10 @@
 import {
+  detectHangulRatio,
+  evaluateKoreanAnswer,
   evaluateTypedAnswer,
+  KOREAN_COURSE_ID,
   normalizeAnswer,
+  normalizeKoreanText,
   type BossScenarioDTO,
   type BossTurnInput,
   type BossTurnResponseDTO,
@@ -119,6 +123,46 @@ const BOSS_SCENARIOS: BossScenarioDTO[] = [
     requiredKeywords: ['skulle vilja', 'kanelbullar', 'rabatt', 'snälla', 'tack'],
     maxTurns: 5,
     xpReward: 45,
+  },
+  {
+    id: 'boss-ko-cafe',
+    courseId: KOREAN_COURSE_ID,
+    languageCode: 'ko',
+    languageName: 'Korean',
+    title: 'Hongdae Café Custom Order',
+    bossName: '민지',
+    bossRole: 'Head Barista in Hongdae, Seoul',
+    avatarEmoji: '☕',
+    cefrLevel: 'A1',
+    goalDescription:
+      'Greet the barista politely, order an iced Americano with extra ice, and thank them warmly in 해요체.',
+    openingLine:
+      '안녕하세요! 어서 오세요. 어떤 음료 주문하시겠어요?',
+    openingTranslation:
+      'Hello! Welcome. What drink would you like to order?',
+    requiredKeywords: ['안녕하세요', '아메리카노', '얼음', '주세요', '감사합니다'],
+    maxTurns: 5,
+    xpReward: 45,
+  },
+  {
+    id: 'boss-ko-cvs',
+    courseId: KOREAN_COURSE_ID,
+    languageCode: 'ko',
+    languageName: 'Korean',
+    title: 'Gangnam GS25 Quick Checkout',
+    bossName: '준호',
+    bossRole: 'Convenience Store Clerk in Gangnam',
+    avatarEmoji: '🏪',
+    cefrLevel: 'A2',
+    goalDescription:
+      'Ask for a bag, pay by card, decline the receipt politely, and wrap up with thanks.',
+    openingLine:
+      '어서 오세요! 삼각김밥이랑 물 계산해 드릴게요. 봉투 필요하세요?',
+    openingTranslation:
+      'Welcome! I will ring up your triangle kimbap and water. Do you need a bag?',
+    requiredKeywords: ['봉투', '카드', '영수증', '괜찮아요', '감사합니다'],
+    maxTurns: 5,
+    xpReward: 50,
   },
 ];
 
@@ -282,6 +326,43 @@ const ERROR_CHALLENGES: ErrorChallengeDTO[] = [
       },
     ],
   },
+  {
+    id: 'err-ko-1',
+    courseId: KOREAN_COURSE_ID,
+    languageCode: 'ko',
+    languageName: 'Korean',
+    title: "Student Paper #1: Jihoon's First Morning in Seoul",
+    cefrLevel: 'A1',
+    contextNote:
+      'Jihoon practiced Korean topic, subject, and location particles. Click ONLY the 3 erroneous spans and enter the corrected Hangul.',
+    xpReward: 35,
+    spans: [
+      { id: 's1', text: '안녕하세요!', isError: false },
+      {
+        id: 's2',
+        text: '저은 학생이에요.',
+        isError: true,
+        expectedFix: '저는 학생이에요.',
+        explanation: '저 ends in a vowel (ㅓ), so use topic particle 는 instead of 은.',
+      },
+      { id: 's3', text: '오늘 아침에', isError: false },
+      {
+        id: 's4',
+        text: '카페에 커피를 마셔요.',
+        isError: true,
+        expectedFix: '카페에서 커피를 마셔요.',
+        explanation: 'Use 에서 (not 에) to mark where an action verb like 마시다 (drink) takes place.',
+      },
+      {
+        id: 's5',
+        text: '커피이 정말 맛있어요.',
+        isError: true,
+        expectedFix: '커피가 정말 맛있어요.',
+        explanation: '커피 ends in a vowel (ㅣ), so attach subject particle 가 instead of 이.',
+      },
+      { id: 's6', text: '감사합니다!', isError: false },
+    ],
+  },
 ];
 
 export function getBossScenarios(courseId?: string): BossScenarioDTO[] {
@@ -316,10 +397,13 @@ export function evaluateWritingHeuristic(params: {
 } {
   const clean = params.text.trim();
   const words = clean ? clean.split(/\s+/).filter(Boolean) : [];
-  const normText = normalizeAnswer(clean, true);
+  const hasHangul =
+    detectHangulRatio(clean) > 0 ||
+    params.requiredKeywords.some((kw) => detectHangulRatio(kw) > 0);
+  const normText = hasHangul ? normalizeKoreanText(clean) : normalizeAnswer(clean, true);
 
   const matchedKeywords = params.requiredKeywords.filter((kw) =>
-    normText.includes(normalizeAnswer(kw, true))
+    normText.includes(hasHangul ? normalizeKoreanText(kw) : normalizeAnswer(kw, true))
   );
 
   if (words.length === 0) {
@@ -359,9 +443,15 @@ export async function evaluateBossTurn(
   boss: BossScenarioDTO,
   input: BossTurnInput
 ): Promise<BossTurnResponseDTO> {
-  const normMsg = normalizeAnswer(input.message, true);
+  const isKorean =
+    boss.languageCode === 'ko' ||
+    detectHangulRatio(input.message) > 0 ||
+    boss.requiredKeywords.some((kw) => detectHangulRatio(kw) > 0);
+  const normMsg = isKorean
+    ? normalizeKoreanText(input.message)
+    : normalizeAnswer(input.message, true);
   const newlyMatched = boss.requiredKeywords.filter((kw) =>
-    normMsg.includes(normalizeAnswer(kw, true))
+    normMsg.includes(isKorean ? normalizeKoreanText(kw) : normalizeAnswer(kw, true))
   );
   const allMatched = Array.from(
     new Set([...input.matchedKeywordsSoFar, ...newlyMatched])
@@ -374,7 +464,7 @@ export async function evaluateBossTurn(
   const keywordScore = Math.round(keywordRatio * 100);
 
   const politePattern =
-    /(por favor|gracias|quisiera|disculpe|buenos|buenas|poprosz|dziękuj|przepraszam|czy mog|tack|snälla|skulle vilja|ursäkta|bitte|danke|hätte gern)/i;
+    /(por favor|gracias|quisiera|disculpe|buenos|buenas|poprosz|dziękuj|przepraszam|czy mog|tack|snälla|skulle vilja|ursäkta|bitte|danke|hätte gern|안녕하세요|주세요|감사합니다|죄송합니다|고맙습니다|부탁|괜찮아요|해요|세요|아요|어요|습니다|입니다)/i;
   const politenessScore = politePattern.test(normMsg) ? 88 : 55;
 
   const wordCount = input.message.trim().split(/\s+/).length;
@@ -473,7 +563,20 @@ Respond in character in ${boss.languageName} (1-2 natural sentences). If status 
   }
 
   if (!bossReply) {
-    if (boss.languageCode === 'pl') {
+    if (boss.languageCode === 'ko') {
+      bossReply =
+        status === 'won'
+          ? '완벽해요! 정중하게 잘 말씀해 주셨어요. 바로 준비해 드릴게요. 감사합니다!'
+          : status === 'lost'
+            ? '죄송하지만 오늘은 어려울 것 같아요. 다음에 다시 도전해 주세요!'
+            : '네, 좋아요! 조금만 더 자세히, 정중한 표현(해요체)으로 말씀해 주시겠어요?';
+      bossTranslation =
+        status === 'won'
+          ? 'Perfect! You spoke very politely. I will prepare it right away. Thank you!'
+          : status === 'lost'
+            ? 'Sorry, that will not work today. Please try again next time!'
+            : 'Yes, good! Could you share a bit more using polite endings (haeyoche)?';
+    } else if (boss.languageCode === 'pl') {
       bossReply =
         status === 'won'
           ? 'Świetnie rozmawiasz! Zgoda, robię dla ciebie dobrą zniżkę. Dziękuję bardzo!'
@@ -562,9 +665,16 @@ export function evaluateErrorChallenge(
 
     let fixCorrect = false;
     if (span.isError && userFlagged && span.expectedFix) {
-      if (userFix && evaluateTypedAnswer(userFix, span.expectedFix).isCorrect) {
-        fixCorrect = true;
-        fixedCount += 1;
+      if (userFix) {
+        const useKorean =
+          detectHangulRatio(userFix) > 0 || detectHangulRatio(span.expectedFix) > 0;
+        const matched = useKorean
+          ? evaluateKoreanAnswer(userFix, span.expectedFix).isCorrect
+          : evaluateTypedAnswer(userFix, span.expectedFix).isCorrect;
+        if (matched) {
+          fixCorrect = true;
+          fixedCount += 1;
+        }
       }
     }
 

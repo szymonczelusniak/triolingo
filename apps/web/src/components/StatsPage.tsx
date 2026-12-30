@@ -171,13 +171,24 @@ export const StatsPage: React.FC<StatsPageProps> = ({
       )}
 
       {loading && !overview ? (
-        <div className="editorial-card rounded-2xl p-8 text-center space-y-2">
-          <p className="text-sm font-medium text-[var(--text-primary)]">
-            Loading {RANGE_LABELS[range].short} statistics...
-          </p>
-          <p className="text-xs text-[var(--text-secondary)]">
-            Aggregating lessons, SRS reviews, Kokoa calls, and Hangame runs.
-          </p>
+        <div className="space-y-4" aria-busy="true" aria-label="Loading Korean study statistics">
+          <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+            {[0, 1, 2, 3].map((idx) => (
+              <div key={idx} className="editorial-card p-5 space-y-2">
+                <div className="h-3 w-24 rounded bg-[var(--bg-subtle)]" />
+                <div className="h-8 w-16 rounded bg-[var(--bg-subtle)]" />
+                <div className="h-3 w-32 rounded bg-[var(--bg-subtle)]" />
+              </div>
+            ))}
+          </div>
+          <div className="editorial-card p-6 text-center space-y-1">
+            <p className="text-sm font-medium text-[var(--text-primary)]">
+              Loading {RANGE_LABELS[range].short} statistics...
+            </p>
+            <p className="text-xs text-[var(--text-secondary)]">
+              Aggregating lessons, SRS reviews, Kokoa calls, and Hangame runs.
+            </p>
+          </div>
         </div>
       ) : error ? (
         <div
@@ -686,6 +697,9 @@ export const StatsPage: React.FC<StatsPageProps> = ({
                     return (
                       <div
                         key={cell.date}
+                        tabIndex={0}
+                        role="gridcell"
+                        aria-label={`${cell.date}: ${cell.xp} XP, ${cell.minutes} minutes, ${cell.reviews} reviews`}
                         title={`${cell.date}: ${cell.xp} XP, ${cell.minutes}m, ${cell.reviews} reviews`}
                         className={`w-3.5 h-3.5 rounded-[3px] border border-[var(--border-subtle)]/50 ${levelClass}`}
                       />

@@ -60,46 +60,46 @@ export const CoursePathView: React.FC<CoursePathViewProps> = ({
     <div className="space-y-8">
       {/* Course Switcher + Hero Banner */}
       <section className="grid gap-4 lg:grid-cols-[1.5fr_1fr]">
-        <div className="tactile-card rounded-3xl p-6 relative overflow-hidden">
+        <div className="editorial-card p-6 relative overflow-hidden">
           <div className="flex flex-wrap items-center justify-between gap-4">
             <div>
-              <span className="inline-flex items-center gap-1.5 text-xs font-bold uppercase tracking-wider text-indigo-600 dark:text-indigo-400">
-                <Layers className="w-3.5 h-3.5" />
+              <span className="inline-flex items-center gap-1.5 text-xs font-semibold uppercase tracking-wider text-[var(--accent-indigo)]">
+                <Layers className="w-3.5 h-3.5" aria-hidden="true" />
                 Active CEFR Path
               </span>
-              <h1 className="font-display text-2xl sm:text-3xl font-extrabold text-slate-900 dark:text-white mt-1 flex items-center gap-2.5">
-                <span>{activeCourse.flagEmoji}</span>
+              <h1 className="font-display text-2xl sm:text-3xl font-bold text-[var(--text-primary)] mt-1 flex flex-wrap items-center gap-2.5">
                 <span>{activeCourse.name}</span>
-                <span className="text-base font-semibold text-slate-400 dark:text-slate-500">
+                <span className="font-hangul text-base font-medium text-[var(--text-secondary)]">
                   ({activeCourse.nativeName})
                 </span>
               </h1>
-              <p className="mt-2 text-sm text-slate-600 dark:text-slate-300 max-w-xl">
+              <p className="mt-2 text-sm text-[var(--text-secondary)] max-w-xl">
                 {activeCourse.description}
               </p>
             </div>
 
-            {/* Course Pills */}
-            <div className="flex flex-wrap items-center gap-1.5 bg-slate-100 dark:bg-slate-900/70 p-1.5 rounded-2xl">
-              {courses.map((course) => {
-                const selected = course.id === activeCourse.id;
-                return (
-                  <button
-                    key={course.id}
-                    type="button"
-                    onClick={() => onSelectCourse(course.id)}
-                    className={`px-3.5 py-2 rounded-xl text-sm font-semibold transition flex items-center gap-2 cursor-pointer ${
-                      selected
-                        ? 'bg-white dark:bg-slate-800 text-indigo-700 dark:text-indigo-300 shadow-sm'
-                        : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white'
-                    }`}
-                  >
-                    <span>{course.flagEmoji}</span>
-                    <span>{course.name}</span>
-                  </button>
-                );
-              })}
-            </div>
+            {/* Course switcher hidden when Korean-only */}
+            {courses.length > 1 && (
+              <div className="flex flex-wrap items-center gap-1.5 bg-[var(--bg-subtle)] p-1 rounded-lg border border-[var(--border-subtle)]">
+                {courses.map((course) => {
+                  const selected = course.id === activeCourse.id;
+                  return (
+                    <button
+                      key={course.id}
+                      type="button"
+                      onClick={() => onSelectCourse(course.id)}
+                      className={`min-h-[40px] px-3 py-1.5 rounded-md text-xs font-semibold transition flex items-center gap-2 ${
+                        selected
+                          ? 'bg-[var(--bg-surface)] text-[var(--accent-indigo)] border border-[var(--border-subtle)]'
+                          : 'text-[var(--text-secondary)] hover:text-[var(--text-primary)] border border-transparent'
+                      }`}
+                    >
+                      <span>{course.name}</span>
+                    </button>
+                  );
+                })}
+              </div>
+            )}
           </div>
 
           <div className="mt-6 grid grid-cols-2 sm:grid-cols-4 gap-3 pt-4 border-t border-slate-100 dark:border-slate-700/70">
@@ -130,42 +130,41 @@ export const CoursePathView: React.FC<CoursePathViewProps> = ({
           </div>
 
           {/* Course Overall Completion Bar */}
-          <div className="mt-3 h-2 rounded-full bg-slate-100 dark:bg-slate-800 overflow-hidden">
+          <div className="mt-3 h-2 rounded-full bg-[var(--bg-subtle)] overflow-hidden">
             <div
-              className="h-full rounded-full bg-gradient-to-r from-indigo-500 via-[#FF6B4A] to-emerald-500 transition-all duration-500"
+              className="h-full rounded-full bg-[var(--accent-indigo-fill)] transition-all duration-300"
               style={{ width: `${activeCourse.completionPercent}%` }}
             />
           </div>
         </div>
 
         {/* Anki Quick Launch Card */}
-        <div className="rounded-3xl p-6 bg-gradient-to-br from-indigo-600 via-indigo-700 to-blue-800 text-white shadow-lg flex flex-col justify-between">
+        <div className="editorial-card p-6 bg-[var(--bg-surface)] border-[var(--border-strong)] flex flex-col justify-between">
           <div>
-            <div className="flex items-center justify-between">
-              <span className="inline-flex items-center gap-1.5 text-xs font-bold uppercase tracking-wider bg-white/15 px-3 py-1 rounded-full">
-                <Sparkles className="w-3.5 h-3.5 text-amber-300" />
+            <div className="flex items-center justify-between gap-2">
+              <span className="inline-flex items-center gap-1.5 text-xs font-semibold uppercase tracking-wider text-[var(--accent-indigo)]">
                 Anki Memory Engine
               </span>
-              <span className="font-phonetic text-xs text-indigo-200">
+              <span className="font-mono-num text-xs text-[var(--accent-coral)] font-semibold">
                 {dueSrsCount} due
               </span>
             </div>
-            <h2 className="font-display text-xl font-extrabold mt-4">
+            <h2 className="font-display text-xl font-bold text-[var(--text-primary)] mt-3">
               {dueSrsCount > 0
                 ? `${dueSrsCount} Anki cards ready for review`
-                : 'Your Anki queue is up to date!'}
+                : 'Your Anki queue is up to date.'}
             </h2>
-            <p className="text-sm text-indigo-100 mt-1.5">
-              Strengthen recall with Anki Flashcards, Rapid Recall, and Audio Dictation.
+            <p className="text-sm text-[var(--text-secondary)] mt-1.5">
+              Strengthen recall with flashcards, rapid recall, and Korean audio dictation.
             </p>
           </div>
 
           <button
             type="button"
             onClick={onOpenReview}
-            className="mt-5 w-full tactile-btn bg-[#FF6B4A] hover:bg-[#f45c3a] text-white font-display font-bold text-sm py-3 px-4 rounded-2xl flex items-center justify-center gap-2 cursor-pointer"
+            className="mt-5 w-full min-h-[44px] rounded-lg bg-[var(--accent-indigo-fill)] hover:opacity-90 text-white dark:text-[#121211] font-semibold text-sm py-2.5 px-4 flex items-center justify-center gap-2 transition"
           >
-            <BookOpen className="w-4 h-4" />
+            <BookOpen className="w-4 h-4" aria-hidden="true" />
             <span>Open Anki</span>
           </button>
         </div>
@@ -240,12 +239,12 @@ export const CoursePathView: React.FC<CoursePathViewProps> = ({
                     {unit.completionPercent}%
                   </span>
                 </div>
-                <div className="h-2.5 rounded-full bg-slate-200 dark:bg-slate-700 overflow-hidden">
+                <div className="h-2 rounded-full bg-[var(--bg-subtle)] overflow-hidden">
                   <motion.div
-                    className="h-full rounded-full bg-gradient-to-r from-indigo-500 to-emerald-500"
+                    className="h-full rounded-full bg-[var(--accent-jade-fill)]"
                     initial={{ width: 0 }}
                     animate={{ width: `${unit.completionPercent}%` }}
-                    transition={{ duration: 0.5, ease: 'easeOut' }}
+                    transition={{ duration: 0.4, ease: 'easeOut' }}
                   />
                 </div>
               </div>
@@ -388,17 +387,17 @@ export const CoursePathView: React.FC<CoursePathViewProps> = ({
                 className="absolute inset-0 z-20 flex items-center justify-center p-5 sm:p-8 bg-slate-950/15 dark:bg-slate-950/35"
                 data-unit-checkpoint-overlay={unit.id}
               >
-                <div className="w-full max-w-lg rounded-3xl p-6 sm:p-8 bg-white/95 dark:bg-slate-900/95 border-2 border-amber-400/85 dark:border-amber-500/75 shadow-2xl text-center space-y-4">
-                  <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-extrabold uppercase tracking-wider bg-emerald-100 dark:bg-emerald-950/70 text-emerald-800 dark:text-emerald-300">
-                    <CheckCircle2 className="w-3.5 h-3.5" />
+                <div className="w-full max-w-lg editorial-card p-6 sm:p-8 border-[var(--accent-ochre)] text-center space-y-4">
+                  <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded border border-[var(--accent-jade)]/40 text-xs font-semibold bg-[var(--accent-jade-soft)] text-[var(--accent-jade)]">
+                    <CheckCircle2 className="w-3.5 h-3.5" aria-hidden="true" />
                     <span>
                       Unit {unit.order} Lessons Complete ({unit.completedLessons}/
                       {unit.totalLessons})
                     </span>
                   </div>
 
-                  <div className="mx-auto w-14 h-14 rounded-2xl bg-gradient-to-br from-amber-400 via-[#FF6B4A] to-indigo-600 text-white flex items-center justify-center shadow-lg">
-                    <ClipboardCheck className="w-7 h-7" />
+                  <div className="mx-auto w-14 h-14 rounded-xl border border-[var(--accent-ochre)] bg-[var(--accent-ochre-soft)] text-[var(--accent-ochre)] flex items-center justify-center">
+                    <ClipboardCheck className="w-7 h-7" aria-hidden="true" />
                   </div>
 
                   <div className="space-y-1.5">

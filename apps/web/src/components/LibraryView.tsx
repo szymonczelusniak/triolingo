@@ -717,18 +717,20 @@ export const LibraryView: React.FC<LibraryViewProps> = ({
           {library.map((course) => (
             <div
               key={course.id}
-              className="tactile-card rounded-3xl p-6 flex flex-col justify-between gap-5 hover:border-indigo-400 dark:hover:border-indigo-500 transition"
+              className="editorial-card p-6 flex flex-col justify-between gap-5 hover:border-[var(--accent-indigo)] transition"
             >
               <div className="space-y-3">
                 <div className="flex items-start justify-between gap-3">
                   <div className="flex items-center gap-3">
-                    <span className="text-4xl">{course.flagEmoji}</span>
+                    <span className="px-2.5 py-1 rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-subtle)] font-mono-num text-xs font-bold uppercase text-[var(--text-primary)]">
+                      {course.code}
+                    </span>
                     <div>
-                      <h2 className="font-display text-xl font-extrabold text-slate-900 dark:text-white">
+                      <h2 className="font-display text-xl font-bold text-[var(--text-primary)]">
                         {course.name}
                       </h2>
-                      <p className="text-xs font-semibold text-slate-500 dark:text-slate-400">
-                        {course.nativeName} • <span className="font-phonetic">{course.speechLocale}</span>
+                      <p className="font-hangul text-xs font-medium text-[var(--text-secondary)]">
+                        {course.nativeName} | <span className="font-mono-num">{course.speechLocale}</span>
                       </p>
                     </div>
                   </div>
@@ -778,7 +780,7 @@ export const LibraryView: React.FC<LibraryViewProps> = ({
           <button
             type="button"
             onClick={() => setTemplateOpen(true)}
-            className="rounded-3xl p-6 border-2 border-dashed border-slate-300 dark:border-slate-700 hover:border-indigo-500 dark:hover:border-indigo-400 bg-slate-50/50 dark:bg-slate-900/30 flex flex-col items-center justify-center text-center gap-3 min-h-[240px] transition cursor-pointer"
+            className="rounded-xl p-6 border border-dashed border-[var(--border-strong)] hover:border-[var(--accent-indigo)] bg-[var(--bg-subtle)]/50 flex flex-col items-center justify-center text-center gap-3 min-h-[240px] transition"
           >
             <span className="w-12 h-12 rounded-2xl bg-indigo-100 dark:bg-indigo-950 text-indigo-600 dark:text-indigo-300 flex items-center justify-center">
               <Plus className="w-6 h-6" />
@@ -889,14 +891,14 @@ export const LibraryView: React.FC<LibraryViewProps> = ({
               </pre>
             </div>
           ) : viewMode === 'known' ? (
-            <div className="tactile-card rounded-3xl p-6 space-y-4">
+            <div className="editorial-card p-6 space-y-4">
               <div className="flex flex-wrap items-center justify-between gap-3">
                 <div>
-                  <h2 className="font-display text-lg font-extrabold text-slate-900 dark:text-white">
-                    Known Words Library — {selectedCourse.name}
+                  <h2 className="font-display text-lg font-bold text-[var(--text-primary)]">
+                    Known Words Library: {selectedCourse.name}
                   </h2>
-                  <p className="text-xs text-slate-500 dark:text-slate-400">
-                    Already known words are marked automatically as you study and review—or toggle any word manually.
+                  <p className="text-xs text-[var(--text-secondary)]">
+                    Already known words are marked automatically as you study and review, or toggle any word manually.
                   </p>
                 </div>
 

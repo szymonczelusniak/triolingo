@@ -196,22 +196,24 @@ export const ArenaView: React.FC<ArenaViewProps> = ({
           </p>
         </div>
 
-        <div className="flex flex-wrap gap-2">
-          {courses.map((c) => (
-            <button
-              key={c.id}
-              type="button"
-              onClick={() => setSelectedCourseId(c.id)}
-              className={`px-3 py-2 rounded-xl text-xs font-bold border transition cursor-pointer ${
-                selectedCourseId === c.id
-                  ? 'border-indigo-600 bg-indigo-50 dark:bg-indigo-950/60 text-indigo-700 dark:text-indigo-300'
-                  : 'border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800'
-              }`}
-            >
-              {c.flagEmoji} {c.name}
-            </button>
-          ))}
-        </div>
+        {courses.length > 1 && (
+          <div className="flex flex-wrap gap-2">
+            {courses.map((c) => (
+              <button
+                key={c.id}
+                type="button"
+                onClick={() => setSelectedCourseId(c.id)}
+                className={`min-h-[40px] px-3 py-1.5 rounded-lg text-xs font-semibold border transition ${
+                  selectedCourseId === c.id
+                    ? 'border-[var(--accent-indigo)] bg-[var(--accent-indigo-soft)] text-[var(--accent-indigo)]'
+                    : 'border-[var(--border-subtle)] bg-[var(--bg-surface)] text-[var(--text-secondary)]'
+                }`}
+              >
+                {c.name}
+              </button>
+            ))}
+          </div>
+        )}
       </div>
 
       {/* Mode Switcher */}
@@ -249,21 +251,23 @@ export const ArenaView: React.FC<ArenaViewProps> = ({
             {bosses.map((boss) => (
               <div
                 key={boss.id}
-                className="tactile-card rounded-3xl p-6 flex flex-col justify-between gap-4"
+                className="editorial-card p-6 flex flex-col justify-between gap-4"
               >
                 <div className="space-y-3">
                   <div className="flex items-center justify-between">
-                    <span className="text-3xl">{boss.avatarEmoji}</span>
-                    <span className="px-2.5 py-1 rounded-full text-xs font-bold bg-orange-50 dark:bg-orange-950/60 text-[#FF6B4A]">
-                      CEFR {boss.cefrLevel} • +{boss.xpReward} XP
+                    <span className="text-sm font-mono-num font-bold px-2 py-0.5 rounded border border-[var(--border-subtle)] bg-[var(--bg-subtle)] text-[var(--text-primary)]">
+                      {boss.cefrLevel}
+                    </span>
+                    <span className="px-2.5 py-0.5 rounded border border-[var(--accent-coral)]/40 text-xs font-mono-num font-semibold bg-[var(--accent-coral-soft)] text-[var(--accent-coral)]">
+                      +{boss.xpReward} XP
                     </span>
                   </div>
                   <div>
-                    <h2 className="font-display text-lg font-extrabold text-slate-900 dark:text-white">
+                    <h2 className="font-display text-lg font-bold text-[var(--text-primary)]">
                       {boss.title}
                     </h2>
-                    <p className="text-xs font-semibold text-indigo-600 dark:text-indigo-400">
-                      {boss.bossName} — {boss.bossRole}
+                    <p className="text-xs font-medium text-[var(--accent-indigo)]">
+                      {boss.bossName} ({boss.bossRole})
                     </p>
                   </div>
                   <p className="text-xs text-slate-600 dark:text-slate-300 leading-relaxed">
@@ -434,10 +438,10 @@ export const ArenaView: React.FC<ArenaViewProps> = ({
                       : 'bg-rose-50 border-rose-200 dark:bg-rose-950/40 dark:border-rose-800'
                   }`}
                 >
-                  <p className="font-display font-extrabold text-lg">
+                  <p className="font-display font-bold text-lg">
                     {bossStatus === 'won'
-                      ? `🏆 Negotiation Won! (+${lastBossEval?.xpEarned ?? activeBoss.xpReward} XP)`
-                      : 'Negotiation Ended — Try Again!'}
+                      ? `Negotiation won (+${lastBossEval?.xpEarned ?? activeBoss.xpReward} XP)`
+                      : 'Negotiation ended. Try again.'}
                   </p>
                   <button
                     type="button"

@@ -5,7 +5,15 @@
  *   matching `audio/ko/{level}/{vocabId}_{speed}.mp3`.
  */
 
-export type MediaProvider = 'local' | 'r2';
+import {
+  MEDIA_IMMUTABLE_CACHE_CONTROL,
+  MEDIA_KEY_PATTERN,
+  type MediaAssetDTO,
+  type MediaProvider,
+  type MediaStorageStatusDTO,
+} from '@triolingo/shared';
+
+export type { MediaProvider };
 
 export interface MediaAssetSpec {
   language?: string;
@@ -15,14 +23,7 @@ export interface MediaAssetSpec {
   ext?: 'mp3' | 'ogg' | 'json';
 }
 
-export interface ResolvedMediaAsset {
-  provider: MediaProvider;
-  key: string;
-  url: string;
-  cacheControl: string;
-}
-
-export const IMMUTABLE_CACHE_CONTROL = 'public, max-age=31536000, immutable';
+export const IMMUTABLE_CACHE_CONTROL = MEDIA_IMMUTABLE_CACHE_CONTROL;
 
 export function buildAudioObjectKey(spec: MediaAssetSpec): string {
   const lang = (spec.language ?? 'ko').toLowerCase();
@@ -43,7 +44,7 @@ export function getMediaProvider(env: NodeJS.ProcessEnv = process.env): MediaPro
 export function resolveMediaAsset(
   spec: MediaAssetSpec,
   env: NodeJS.ProcessEnv = process.env
-): ResolvedMediaAsset {
+): MediaAssetDTO {
   const key = buildAudioObjectKey(spec);
   const provider = getMediaProvider(env);
 
@@ -53,7 +54,7 @@ export function resolveMediaAsset(
       provider: 'r2',
       key,
       url: `${base}/${key}`,
-      cacheControl: IMMUTABLE_CACHE_CONTROL,
+      cacheControl: MEDIA_IMMUTABLE_CACHE_CONTROL,
     };
   }
 
@@ -61,18 +62,20 @@ export function resolveMediaAsset(
     provider: 'local',
     key,
     url: `/media/${key}`,
-    cacheControl: IMMUTABLE_CACHE_CONTROL,
+    cacheControl: MEDIA_IMMUTABLE_CACHE_CONTROL,
   };
 }
 
-export function getMediaStorageStatus(env: NodeJS.ProcessEnv = process.env) {
+export function getMediaStorageStatus(
+  env: NodeJS.ProcessEnv = process.env
+): MediaStorageStatusDTO {
   const provider = getMediaProvider(env);
   return {
     provider,
     bucketConfigured: Boolean(env.R2_BUCKET?.trim()),
     publicBaseUrlConfigured: Boolean(env.R2_PUBLIC_BASE_URL?.trim()),
-    keyPattern: 'audio/ko/{level}/{vocabId}_{speed}.mp3',
-    cacheControl: IMMUTABLE_CACHE_CONTROL,
+    keyPattern: MEDIA_KEY_PATTERN,
+    cacheControl: MEDIA_IMMUTABLE_CACHE_CONTROL,
     fallback: 'web-speech-api (ko-KR)',
   };
 }

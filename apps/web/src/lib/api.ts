@@ -33,6 +33,7 @@ import type {
   KoreanStatsOverviewDTO,
   LessonDetailDTO,
   LibraryCourseDTO,
+  MediaStorageStatusDTO,
   SendKokoaTurnInput,
   SrsReviewMode,
   SrsStateDTO,
@@ -556,4 +557,7 @@ export const api = {
     request<{ ok: boolean }>(`/bookmarks/${encodeURIComponent(id)}`, {
       method: 'DELETE',
     }),
+
+  // Korean Edition: Media Storage Status (/api/media/status)
+  getMediaStatus: () => request<MediaStorageStatusDTO>('/media/status'),
 };

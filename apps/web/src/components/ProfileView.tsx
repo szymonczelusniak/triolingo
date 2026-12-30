@@ -1,19 +1,20 @@
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import {
+  AlertCircle,
   CheckCircle2,
   Database,
   FlaskConical,
+  HardDrive,
   LogOut,
   Moon,
   Save,
   Sun,
-  User,
-  AlertCircle,
 } from 'lucide-react';
 import type {
   CefrLevel,
   CourseDTO,
   DataBucket,
+  MediaStorageStatusDTO,
   UserProfileDTO,
   UserStatsDTO,
 } from '@triolingo/shared';
@@ -29,7 +30,7 @@ interface ProfileViewProps {
   onLogout: (nextBucket?: DataBucket) => void;
 }
 
-const AVATAR_COLORS = ['#4F46E5', '#FF6B4A', '#10B981', '#0EA5E9', '#8B5CF6', '#F59E0B'];
+const AVATAR_COLORS = ['#3B4CCA', '#B63D2D', '#176B56', '#8A5C0F', '#2E2E2A', '#5A4A7A'];
 
 export const ProfileView: React.FC<ProfileViewProps> = ({
   user,
@@ -49,16 +50,42 @@ export const ProfileView: React.FC<ProfileViewProps> = ({
   const [dailyXpGoal, setDailyXpGoal] = useState(user.dailyXpGoal);
   const [avatarColor, setAvatarColor] = useState(user.avatarColor);
 
+  const [mediaStatus, setMediaStatus] = useState<MediaStorageStatusDTO | null>(null);
+  const [mediaError, setMediaError] = useState<string | null>(null);
+
   const [saving, setSaving] = useState(false);
   const [savedNotice, setSavedNotice] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
 
-  const initials = displayName
-    .split(' ')
-    .filter(Boolean)
-    .slice(0, 2)
-    .map((p) => p[0]?.toUpperCase() ?? '')
-    .join('') || 'TR';
+  useEffect(() => {
+    let active = true;
+    api
+      .getMediaStatus()
+      .then((status) => {
+        if (active) {
+          setMediaStatus(status);
+          setMediaError(null);
+        }
+      })
+      .catch((err) => {
+        if (active) {
+          setMediaError(
+            err instanceof Error ? err.message : 'Unable to check audio storage status.'
+          );
+        }
+      });
+    return () => {
+      active = false;
+    };
+  }, []);
+
+  const initials =
+    displayName
+      .split(' ')
+      .filter(Boolean)
+      .slice(0, 2)
+      .map((p) => p[0]?.toUpperCase() ?? '')
+      .join('') || 'KR';
 
   const handleSave = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -77,7 +104,7 @@ export const ProfileView: React.FC<ProfileViewProps> = ({
         avatarColor,
       });
       onProfileUpdated(res.user, res.stats);
-      setSavedNotice('Profile saved to database.');
+      setSavedNotice('Profile saved.');
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Unable to save profile');
     } finally {
@@ -89,275 +116,331 @@ export const ProfileView: React.FC<ProfileViewProps> = ({
 
   return (
     <div className="max-w-4xl mx-auto space-y-6">
-      <div className="flex flex-wrap items-center justify-between gap-4">
-        <div>
-          <span className="inline-flex items-center gap-1.5 text-xs font-bold uppercase tracking-wider text-indigo-600 dark:text-indigo-400">
-            <User className="w-4 h-4" />
-            Account & Profile
-          </span>
-          <h1 className="font-display text-2xl sm:text-3xl font-extrabold text-slate-900 dark:text-white mt-1">
+      <div className="flex flex-wrap items-end justify-between gap-4 border-b border-[var(--border-subtle)] pb-5">
+        <div className="space-y-1">
+          <h1 className="font-display text-2xl sm:text-3xl font-bold text-[var(--text-primary)]">
             Learner Profile
           </h1>
+          <p className="text-sm text-[var(--text-secondary)]">
+            Identity, daily study target, appearance, and audio storage status.
+          </p>
         </div>
 
         <div className="flex flex-wrap items-center gap-2">
           <button
             type="button"
             onClick={() => onLogout(otherBucket)}
-            className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-xs font-bold text-slate-700 dark:text-slate-200 hover:border-indigo-400 cursor-pointer"
+            className="min-h-[44px] inline-flex items-center gap-1.5 px-3.5 rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-surface)] text-xs font-medium text-[var(--text-primary)] hover:border-[var(--border-strong)]"
           >
             {otherBucket === 'dev' ? (
-              <FlaskConical className="w-3.5 h-3.5 text-indigo-500" />
+              <FlaskConical className="w-3.5 h-3.5 text-[var(--accent-indigo)]" aria-hidden="true" />
             ) : (
-              <Database className="w-3.5 h-3.5 text-emerald-500" />
+              <Database className="w-3.5 h-3.5 text-[var(--accent-jade)]" aria-hidden="true" />
             )}
-            <span>
-              Switch to {otherBucket === 'dev' ? 'Testing & Dev' : 'Personal Real'} Bucket
-            </span>
+            <span>Switch to {otherBucket === 'dev' ? 'Dev' : 'Live'} bucket</span>
           </button>
 
           <button
             type="button"
             onClick={() => onLogout()}
-            className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-rose-50 dark:bg-rose-950/50 border border-rose-200 dark:border-rose-800 text-xs font-bold text-rose-700 dark:text-rose-300 hover:bg-rose-100 dark:hover:bg-rose-900/60 cursor-pointer"
+            className="min-h-[44px] inline-flex items-center gap-1.5 px-3.5 rounded-lg border border-[var(--accent-coral)]/50 bg-[var(--accent-coral-soft)] text-xs font-semibold text-[var(--accent-coral)]"
           >
-            <LogOut className="w-3.5 h-3.5" />
-            <span>Sign Out</span>
+            <LogOut className="w-3.5 h-3.5" aria-hidden="true" />
+            <span>Sign out</span>
           </button>
         </div>
       </div>
 
-      {/* Identity Overview Card */}
-      <div className="tactile-card rounded-3xl p-6 flex flex-col sm:flex-row sm:items-center justify-between gap-6">
-        <div className="flex items-center gap-4">
+      {/* Identity Overview */}
+      <div className="editorial-card p-6 flex flex-col sm:flex-row sm:items-center justify-between gap-6">
+        <div className="flex items-center gap-4 min-w-0">
           <div
-            className="w-16 h-16 rounded-2xl text-white font-display font-extrabold text-xl flex items-center justify-center shadow-md shrink-0"
+            className="w-14 h-14 rounded-xl text-white font-display font-bold text-lg flex items-center justify-center shrink-0"
             style={{ backgroundColor: avatarColor }}
           >
             {initials}
           </div>
-          <div>
+          <div className="min-w-0">
             <div className="flex flex-wrap items-center gap-2">
-              <h2 className="font-display text-xl font-extrabold text-slate-900 dark:text-white">
+              <h2 className="font-display text-xl font-bold text-[var(--text-primary)] truncate">
                 {user.displayName}
               </h2>
               <span
-                className={`px-2.5 py-0.5 rounded-full text-[11px] font-bold uppercase ${
+                className={`px-2 py-0.5 rounded border text-[10px] font-mono-num font-semibold uppercase ${
                   user.bucket === 'live'
-                    ? 'bg-emerald-100 text-emerald-800 dark:bg-emerald-950/70 dark:text-emerald-300'
-                    : 'bg-indigo-100 text-indigo-800 dark:bg-indigo-950/70 dark:text-indigo-300'
+                    ? 'border-[var(--accent-jade)]/40 bg-[var(--accent-jade-soft)] text-[var(--accent-jade)]'
+                    : 'border-[var(--accent-indigo)]/40 bg-[var(--accent-indigo-soft)] text-[var(--accent-indigo)]'
                 }`}
               >
-                {user.bucket === 'live' ? 'Live / Personal Bucket' : 'Testing & Dev Bucket'}
+                {user.bucket === 'live' ? 'LIVE' : 'DEV'}
               </span>
             </div>
-            <p className="font-phonetic text-xs text-slate-500 dark:text-slate-400 mt-0.5">
-              @{user.username} • {user.email}
+            <p className="font-mono-num text-xs text-[var(--text-secondary)] mt-0.5 truncate">
+              @{user.username} | {user.email}
             </p>
-            <p className="text-xs text-slate-500 dark:text-slate-400 mt-1">
-              Member since {new Date(user.createdAt).toLocaleDateString()} • Role: {user.role}
+            <p className="text-xs text-[var(--text-secondary)] mt-1">
+              Member since {new Date(user.createdAt).toLocaleDateString()} | Role: {user.role}
             </p>
           </div>
         </div>
 
-        <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 text-center">
-          <div
-            className="px-3 py-2 rounded-2xl bg-amber-50 dark:bg-amber-950/40 border border-amber-200/70 dark:border-amber-800/50"
-            title="Informational account level based on total XP"
-          >
-            <p className="text-[11px] text-amber-700 dark:text-amber-300 font-semibold">
-              Account Level
-            </p>
-            <p className="font-display font-extrabold text-base text-amber-600 dark:text-amber-400">
-              Lv. {stats.accountLevel.level}
+        <div className="grid grid-cols-2 sm:grid-cols-4 gap-2.5 text-center shrink-0">
+          <div className="editorial-subcard px-3 py-2">
+            <p className="text-[11px] text-[var(--text-secondary)]">Level</p>
+            <p className="font-mono-num font-bold text-base text-[var(--accent-ochre)]">
+              Lv.{stats.accountLevel.level}
             </p>
           </div>
-          <div className="px-3 py-2 rounded-2xl bg-slate-50 dark:bg-slate-900/60">
-            <p className="text-[11px] text-slate-500 dark:text-slate-400">Total XP</p>
-            <p className="font-display font-extrabold text-base text-indigo-600 dark:text-indigo-400">
+          <div className="editorial-subcard px-3 py-2">
+            <p className="text-[11px] text-[var(--text-secondary)]">Total XP</p>
+            <p className="font-mono-num font-bold text-base text-[var(--accent-indigo)]">
               {stats.totalXp}
             </p>
           </div>
-          <div className="px-3 py-2 rounded-2xl bg-slate-50 dark:bg-slate-900/60">
-            <p className="text-[11px] text-slate-500 dark:text-slate-400">Streak</p>
-            <p className="font-display font-extrabold text-base text-[#FF6B4A]">
+          <div className="editorial-subcard px-3 py-2">
+            <p className="text-[11px] text-[var(--text-secondary)]">Streak</p>
+            <p className="font-mono-num font-bold text-base text-[var(--accent-coral)]">
               {stats.streakDays}d
             </p>
           </div>
-          <div className="px-3 py-2 rounded-2xl bg-slate-50 dark:bg-slate-900/60">
-            <p className="text-[11px] text-slate-500 dark:text-slate-400">Words</p>
-            <p className="font-display font-extrabold text-base text-emerald-600 dark:text-emerald-400">
+          <div className="editorial-subcard px-3 py-2">
+            <p className="text-[11px] text-[var(--text-secondary)]">Words</p>
+            <p className="font-mono-num font-bold text-base text-[var(--accent-jade)]">
               {stats.wordsLearned}
             </p>
           </div>
         </div>
       </div>
 
-      {/* Informational Account Level Progress Bar */}
-      <div className="tactile-card rounded-2xl p-5 space-y-2.5">
+      {/* Account Level Bar */}
+      <div className="editorial-card p-5 space-y-2.5">
         <div className="flex flex-wrap items-center justify-between gap-2">
           <div>
-            <p className="font-display font-bold text-sm text-slate-900 dark:text-white">
-              Level {stats.accountLevel.level} — {stats.accountLevel.title}
+            <p className="font-display font-bold text-sm text-[var(--text-primary)]">
+              Level {stats.accountLevel.level}: {stats.accountLevel.title}
             </p>
-            <p className="text-xs text-slate-500 dark:text-slate-400">
-              Informational XP badge only — does not gate or alter any lessons or features.
+            <p className="text-xs text-[var(--text-secondary)]">
+              Informational milestone only. Lessons and tools are never level-gated.
             </p>
           </div>
-          <span className="font-phonetic text-xs font-bold text-indigo-600 dark:text-indigo-400">
+          <span className="font-mono-num text-xs font-semibold text-[var(--accent-indigo)]">
             {stats.accountLevel.xpToNextLevel} XP to Level {stats.accountLevel.level + 1}
           </span>
         </div>
-        <div className="h-2.5 rounded-full bg-slate-200 dark:bg-slate-700 overflow-hidden">
+        <div className="h-2 rounded-full bg-[var(--bg-subtle)] overflow-hidden">
           <div
-            className="h-full rounded-full bg-gradient-to-r from-amber-500 via-[#FF6B4A] to-indigo-600 transition-all duration-500"
+            className="h-full rounded-full bg-[var(--accent-indigo-fill)] transition-all"
             style={{ width: `${stats.accountLevel.progressPercent}%` }}
           />
         </div>
       </div>
 
-      {/* Appearance / Light & Dark Theme Switch */}
-      <div className="tactile-card rounded-2xl p-5 flex flex-wrap items-center justify-between gap-4">
-        <div>
-          <p className="font-display font-bold text-sm text-slate-900 dark:text-white">
-            Appearance & Theme
-          </p>
-          <p className="text-xs text-slate-500 dark:text-slate-400">
-            Switch between Light (Alabaster) and Dark (Obsidian) themes. Saved to your profile.
-          </p>
+      {/* Appearance & Media Storage Status */}
+      <div className="grid gap-4 md:grid-cols-2">
+        <div className="editorial-card p-5 flex items-center justify-between gap-4">
+          <div>
+            <p className="font-display font-bold text-sm text-[var(--text-primary)]">
+              Appearance
+            </p>
+            <p className="text-xs text-[var(--text-secondary)]">
+              Editorial paper (light) or matte charcoal (dark).
+            </p>
+          </div>
+          <div className="inline-flex items-center gap-1 p-1 rounded-lg bg-[var(--bg-subtle)] border border-[var(--border-subtle)] shrink-0">
+            <button
+              type="button"
+              aria-pressed={!darkMode}
+              onClick={() => {
+                if (darkMode) onToggleTheme();
+              }}
+              className={`min-h-[38px] inline-flex items-center gap-1.5 px-3 rounded-md text-xs font-medium transition ${
+                !darkMode
+                  ? 'bg-[var(--bg-surface)] text-[var(--text-primary)] border border-[var(--border-subtle)]'
+                  : 'text-[var(--text-secondary)] border border-transparent'
+              }`}
+            >
+              <Sun className="w-3.5 h-3.5" aria-hidden="true" />
+              <span>Light</span>
+            </button>
+            <button
+              type="button"
+              aria-pressed={darkMode}
+              onClick={() => {
+                if (!darkMode) onToggleTheme();
+              }}
+              className={`min-h-[38px] inline-flex items-center gap-1.5 px-3 rounded-md text-xs font-medium transition ${
+                darkMode
+                  ? 'bg-[var(--bg-surface)] text-[var(--text-primary)] border border-[var(--border-subtle)]'
+                  : 'text-[var(--text-secondary)] border border-transparent'
+              }`}
+            >
+              <Moon className="w-3.5 h-3.5" aria-hidden="true" />
+              <span>Dark</span>
+            </button>
+          </div>
         </div>
-        <div className="inline-flex items-center gap-1 p-1 rounded-xl bg-slate-100 dark:bg-slate-800 border border-slate-200 dark:border-slate-700">
-          <button
-            type="button"
-            onClick={() => {
-              if (darkMode) onToggleTheme();
-            }}
-            className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-bold transition cursor-pointer ${
-              !darkMode
-                ? 'bg-white text-amber-600 shadow-sm'
-                : 'text-slate-500 dark:text-slate-400 hover:text-slate-800 dark:hover:text-white'
-            }`}
-          >
-            <Sun className="w-3.5 h-3.5" />
-            <span>Light</span>
-          </button>
-          <button
-            type="button"
-            onClick={() => {
-              if (!darkMode) onToggleTheme();
-            }}
-            className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-bold transition cursor-pointer ${
-              darkMode
-                ? 'bg-slate-700 text-indigo-300 shadow-sm'
-                : 'text-slate-500 hover:text-slate-900'
-            }`}
-          >
-            <Moon className="w-3.5 h-3.5" />
-            <span>Dark</span>
-          </button>
+
+        {/* Media Storage Status Row (FE-08) */}
+        <div className="editorial-card p-5 space-y-2">
+          <div className="flex items-center justify-between gap-2">
+            <p className="font-display font-bold text-sm text-[var(--text-primary)] inline-flex items-center gap-2">
+              <HardDrive className="w-4 h-4 text-[var(--accent-indigo)]" aria-hidden="true" />
+              <span>Audio Media Storage</span>
+            </p>
+            {mediaStatus && (
+              <span
+                className={`px-2 py-0.5 rounded border text-[10px] font-mono-num font-semibold uppercase ${
+                  mediaStatus.provider === 'r2'
+                    ? 'border-[var(--accent-jade)]/40 bg-[var(--accent-jade-soft)] text-[var(--accent-jade)]'
+                    : 'border-[var(--border-strong)] bg-[var(--bg-subtle)] text-[var(--text-primary)]'
+                }`}
+              >
+                {mediaStatus.provider}
+              </span>
+            )}
+          </div>
+          {mediaError ? (
+            <p className="text-xs text-[var(--accent-coral)]">
+              Status unavailable ({mediaError}). Browser ko-KR speech remains active.
+            </p>
+          ) : mediaStatus ? (
+            <div className="text-xs text-[var(--text-secondary)] space-y-1">
+              <p>
+                Key pattern:{' '}
+                <code className="font-mono-num text-[11px] text-[var(--text-primary)]">
+                  {mediaStatus.keyPattern}
+                </code>
+              </p>
+              <p>
+                Fallback: <span className="font-mono-num text-[11px]">{mediaStatus.fallback}</span>
+                {mediaStatus.provider === 'r2' && (
+                  <span>
+                    {' '}
+                    | Bucket: {mediaStatus.bucketConfigured ? 'configured' : 'missing'}
+                  </span>
+                )}
+              </p>
+            </div>
+          ) : (
+            <p className="text-xs text-[var(--text-secondary)]">Checking media storage...</p>
+          )}
         </div>
       </div>
 
-      {/* Exact Profile Data Form */}
-      <form onSubmit={handleSave} className="tactile-card rounded-3xl p-6 sm:p-8 space-y-5">
-        <h3 className="font-display text-lg font-extrabold text-slate-900 dark:text-white">
-          Exact Profile Details
-        </h3>
+      {/* Profile Details Form */}
+      <form onSubmit={(e) => void handleSave(e)} className="editorial-card p-6 sm:p-7 space-y-5">
+        <h2 className="font-display text-lg font-bold text-[var(--text-primary)]">
+          Profile details
+        </h2>
 
         {savedNotice && (
-          <div className="p-3.5 rounded-2xl bg-emerald-50 dark:bg-emerald-950/50 border border-emerald-200 dark:border-emerald-800 text-xs font-semibold text-emerald-800 dark:text-emerald-200 flex items-center gap-2">
-            <CheckCircle2 className="w-4 h-4 shrink-0" />
+          <div
+            role="status"
+            className="p-3 rounded-lg border border-[var(--accent-jade)] bg-[var(--accent-jade-soft)] text-xs font-medium text-[var(--accent-jade)] flex items-center gap-2"
+          >
+            <CheckCircle2 className="w-4 h-4 shrink-0" aria-hidden="true" />
             <span>{savedNotice}</span>
           </div>
         )}
 
         {error && (
-          <div className="p-3.5 rounded-2xl bg-rose-50 dark:bg-rose-950/50 border border-rose-200 dark:border-rose-800 text-xs font-semibold text-rose-800 dark:text-rose-200 flex items-center gap-2">
-            <AlertCircle className="w-4 h-4 shrink-0" />
+          <div
+            role="alert"
+            className="p-3 rounded-lg border border-[var(--accent-coral)] bg-[var(--accent-coral-soft)] text-xs font-medium text-[var(--accent-coral)] flex items-center gap-2"
+          >
+            <AlertCircle className="w-4 h-4 shrink-0" aria-hidden="true" />
             <span>{error}</span>
           </div>
         )}
 
         <div className="grid sm:grid-cols-2 gap-4">
           <div>
-            <label className="block text-xs font-bold text-slate-600 dark:text-slate-300 mb-1.5">
-              Display Name
+            <label htmlFor="profile-display-name" className="block text-xs font-medium text-[var(--text-secondary)] mb-1.5">
+              Display name
             </label>
             <input
+              id="profile-display-name"
               type="text"
               required
               minLength={2}
               value={displayName}
               onChange={(e) => setDisplayName(e.target.value)}
-              className="w-full px-4 py-2.5 rounded-xl border-2 border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-sm focus:outline-none focus:border-indigo-500"
+              className="w-full min-h-[44px] px-3.5 rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-canvas)] text-sm text-[var(--text-primary)]"
             />
           </div>
 
           <div>
-            <label className="block text-xs font-bold text-slate-600 dark:text-slate-300 mb-1.5">
+            <label htmlFor="profile-username" className="block text-xs font-medium text-[var(--text-secondary)] mb-1.5">
               Username
             </label>
             <input
+              id="profile-username"
               type="text"
               required
               minLength={3}
               value={username}
               onChange={(e) => setUsername(e.target.value)}
-              className="w-full px-4 py-2.5 rounded-xl border-2 border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-sm font-phonetic focus:outline-none focus:border-indigo-500"
+              className="w-full min-h-[44px] px-3.5 rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-canvas)] text-sm font-mono-num text-[var(--text-primary)]"
             />
           </div>
 
           <div>
-            <label className="block text-xs font-bold text-slate-600 dark:text-slate-300 mb-1.5">
-              Email (Bucket-Bound Identity)
+            <label htmlFor="profile-email" className="block text-xs font-medium text-[var(--text-secondary)] mb-1.5">
+              Email (bucket-bound identity)
             </label>
             <input
+              id="profile-email"
               type="email"
               disabled
               value={user.email}
-              className="w-full px-4 py-2.5 rounded-xl border-2 border-slate-200 dark:border-slate-700 bg-slate-100 dark:bg-slate-800 text-sm text-slate-500 cursor-not-allowed"
+              className="w-full min-h-[44px] px-3.5 rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-subtle)] text-sm text-[var(--text-secondary)]"
             />
           </div>
 
           <div>
-            <label className="block text-xs font-bold text-slate-600 dark:text-slate-300 mb-1.5">
-              Native Language
+            <label htmlFor="profile-native-lang" className="block text-xs font-medium text-[var(--text-secondary)] mb-1.5">
+              Native language
             </label>
             <input
+              id="profile-native-lang"
               type="text"
               required
               value={nativeLanguage}
               onChange={(e) => setNativeLanguage(e.target.value)}
-              className="w-full px-4 py-2.5 rounded-xl border-2 border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-sm focus:outline-none focus:border-indigo-500"
+              className="w-full min-h-[44px] px-3.5 rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-canvas)] text-sm text-[var(--text-primary)]"
             />
           </div>
 
-          <div>
-            <label className="block text-xs font-bold text-slate-600 dark:text-slate-300 mb-1.5">
-              Active Course
-            </label>
-            <select
-              value={activeCourseId}
-              onChange={(e) => setActiveCourseId(e.target.value)}
-              className="w-full px-4 py-2.5 rounded-xl border-2 border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-sm"
-            >
-              {courses.map((c) => (
-                <option key={c.id} value={c.id}>
-                  {c.flagEmoji} {c.name} ({c.nativeName})
-                </option>
-              ))}
-            </select>
-          </div>
+          {courses.length > 1 && (
+            <div>
+              <label htmlFor="profile-course" className="block text-xs font-medium text-[var(--text-secondary)] mb-1.5">
+                Active course
+              </label>
+              <select
+                id="profile-course"
+                value={activeCourseId}
+                onChange={(e) => setActiveCourseId(e.target.value)}
+                className="w-full min-h-[44px] px-3.5 rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-canvas)] text-sm text-[var(--text-primary)]"
+              >
+                {courses.map((c) => (
+                  <option key={c.id} value={c.id}>
+                    {c.name} ({c.nativeName})
+                  </option>
+                ))}
+              </select>
+            </div>
+          )}
 
           <div className="grid grid-cols-2 gap-3">
             <div>
-              <label className="block text-xs font-bold text-slate-600 dark:text-slate-300 mb-1.5">
-                Target CEFR Level
+              <label htmlFor="profile-cefr" className="block text-xs font-medium text-[var(--text-secondary)] mb-1.5">
+                Target CEFR
               </label>
               <select
+                id="profile-cefr"
                 value={cefrGoal}
                 onChange={(e) => setCefrGoal(e.target.value as CefrLevel)}
-                className="w-full px-3 py-2.5 rounded-xl border-2 border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-sm"
+                className="w-full min-h-[44px] px-3 rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-canvas)] text-sm text-[var(--text-primary)]"
               >
                 <option value="A1">A1</option>
                 <option value="A2">A2</option>
@@ -366,16 +449,20 @@ export const ProfileView: React.FC<ProfileViewProps> = ({
               </select>
             </div>
             <div>
-              <label className="block text-xs font-bold text-slate-600 dark:text-slate-300 mb-1.5">
-                Daily XP Goal
+              <label htmlFor="profile-goal" className="block text-xs font-medium text-[var(--text-secondary)] mb-1.5">
+                Daily XP goal
               </label>
               <select
+                id="profile-goal"
                 value={dailyXpGoal}
                 onChange={(e) => setDailyXpGoal(Number(e.target.value))}
-                className="w-full px-3 py-2.5 rounded-xl border-2 border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-sm"
+                className="w-full min-h-[44px] px-3 rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-canvas)] text-sm text-[var(--text-primary)]"
               >
+                <option value={20}>20 XP</option>
                 <option value={30}>30 XP</option>
+                <option value={40}>40 XP</option>
                 <option value={50}>50 XP</option>
+                <option value={60}>60 XP</option>
                 <option value={100}>100 XP</option>
               </select>
             </div>
@@ -383,32 +470,34 @@ export const ProfileView: React.FC<ProfileViewProps> = ({
         </div>
 
         <div>
-          <label className="block text-xs font-bold text-slate-600 dark:text-slate-300 mb-1.5">
-            Bio & Learning Notes
+          <label htmlFor="profile-bio" className="block text-xs font-medium text-[var(--text-secondary)] mb-1.5">
+            Bio and learning notes
           </label>
           <textarea
+            id="profile-bio"
             rows={2}
             maxLength={240}
             value={bio}
             onChange={(e) => setBio(e.target.value)}
-            className="w-full px-4 py-2.5 rounded-xl border-2 border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-sm focus:outline-none focus:border-indigo-500"
+            className="w-full px-3.5 py-2.5 rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-canvas)] text-sm text-[var(--text-primary)]"
           />
         </div>
 
-        <div className="flex flex-wrap items-center justify-between gap-4 pt-2">
+        <div className="flex flex-wrap items-center justify-between gap-4 pt-2 border-t border-[var(--border-subtle)]">
           <div className="flex items-center gap-2">
-            <span className="text-xs font-bold text-slate-600 dark:text-slate-300 mr-1">
-              Avatar Color:
+            <span className="text-xs font-medium text-[var(--text-secondary)] mr-1">
+              Avatar color
             </span>
             {AVATAR_COLORS.map((color) => (
               <button
                 key={color}
                 type="button"
+                aria-pressed={avatarColor === color}
                 onClick={() => setAvatarColor(color)}
-                className={`w-7 h-7 rounded-full transition cursor-pointer ${
+                className={`w-7 h-7 rounded-full border-2 transition ${
                   avatarColor === color
-                    ? 'ring-2 ring-offset-2 ring-indigo-500 scale-110'
-                    : 'opacity-80 hover:opacity-100'
+                    ? 'border-[var(--text-primary)] scale-110'
+                    : 'border-[var(--border-subtle)]'
                 }`}
                 style={{ backgroundColor: color }}
                 aria-label={`Avatar color ${color}`}
@@ -419,10 +508,10 @@ export const ProfileView: React.FC<ProfileViewProps> = ({
           <button
             type="submit"
             disabled={saving}
-            className="tactile-btn px-6 py-3 rounded-2xl bg-indigo-600 hover:bg-indigo-700 disabled:opacity-50 text-white font-display font-bold text-sm inline-flex items-center gap-2 cursor-pointer"
+            className="min-h-[44px] px-5 rounded-lg bg-[var(--accent-indigo-fill)] hover:opacity-90 disabled:opacity-50 text-white dark:text-[#121211] font-semibold text-sm inline-flex items-center gap-2"
           >
-            <Save className="w-4 h-4" />
-            <span>{saving ? 'Saving...' : 'Save Profile'}</span>
+            <Save className="w-4 h-4" aria-hidden="true" />
+            <span>{saving ? 'Saving...' : 'Save profile'}</span>
           </button>
         </div>
       </form>

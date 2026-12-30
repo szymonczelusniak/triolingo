@@ -52,6 +52,7 @@ import {
 } from '../lib/call-audio';
 import { ChingoAvatar, type CallPhase } from './ChingoAvatar';
 import { HangulKeyboard } from './HangulKeyboard';
+import { BookmarkPinButton } from './BookmarkPinButton';
 
 interface KokoaCallStudioProps {
   courses: CourseDTO[];
@@ -1235,6 +1236,16 @@ export const KokoaCallStudio: React.FC<KokoaCallStudioProps> = ({
                           )}
                           {turn.interrupted && (
                             <span className="text-[var(--accent-coral)]">Interrupted</span>
+                          )}
+                          {!isUser && (
+                            <BookmarkPinButton
+                              itemType="phrase"
+                              itemKey={`kokoa:${turn.id}`}
+                              term={turn.text}
+                              translation={turn.translation ?? 'Kokoa Korean phrase'}
+                              romanization={turn.romanization ?? ''}
+                              compact
+                            />
                           )}
                         </div>
                       </div>

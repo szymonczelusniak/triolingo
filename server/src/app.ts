@@ -16,9 +16,11 @@ import {
   GetHangameSessionQuerySchema,
   GetStatsOverviewQuerySchema,
   HANGAME_GAME_TYPE,
+  HANGUL_JAMO_CHART,
   ImportCourseSchema,
   KOREAN_COURSE_ID,
   KOREAN_LANGUAGE_CODE,
+  KOREAN_SPEECH_LOCALE,
   LoginSchema,
   MarkWordKnownSchema,
   RegisterSchema,
@@ -39,17 +41,28 @@ import {
   UpdateProfileSchema,
   UpdateUserSettingsSchema,
   UpsertHangulMasterySchema,
+  type BookmarkDeleteResponseDTO,
+  type BookmarkListResponseDTO,
   type BookmarkPinDTO,
+  type BookmarkResponseDTO,
   type CallScenario,
   type CefrLevel,
   type DataBucket,
   type DemoAccountPreset,
   type HangameSandboxItemDTO,
+  type HangameSandboxPoolResponseDTO,
+  type HangameSandboxSessionSubmitResponseDTO,
+  type HangulMasteryDTO,
+  type HangulMasteryListResponseDTO,
+  type HangulMasteryResponseDTO,
+  type JamoCategory,
   type KokoaGrammarTipDTO,
   type KokoaScenario,
   type KokoaSessionDTO,
   type KokoaTurnDTO,
+  type KoreanEditionConfigDTO,
   type KoreanSpeechLevel,
+  type MediaStorageStatusDTO,
   type VocabularyItemDTO,
 } from '@triolingo/shared';
 import { getPrismaForBucket } from './buckets.js';
@@ -211,6 +224,16 @@ export function createApp() {
     });
   });
 
+  app.get('/api/edition/config', (_req, res) => {
+    const config: KoreanEditionConfigDTO = {
+      koreanOnly: true,
+      activeCourseId: KOREAN_COURSE_ID,
+      speechLocale: KOREAN_SPEECH_LOCALE,
+      archivedCourseIds: ['course-es', 'course-pl', 'course-sv'],
+    };
+    res.json(config);
+  });
+
   // Public demo presets ONLY for Testing & Development bucket
   app.get('/api/auth/demo-accounts', (_req, res) => {
     res.json({
@@ -234,12 +257,18 @@ export function createApp() {
         username,
         nativeLanguage,
         cefrGoal,
-        activeCourseId,
+        activeCourseId: parsedActiveCourseId,
         dailyXpGoal,
         bio,
         avatarColor,
         bucket,
       } = parsed.data;
+
+      // Default omitted starting course to Korean Edition (`course-ko`)
+      const activeCourseId =
+        req.body && typeof req.body.activeCourseId === 'string' && req.body.activeCourseId.trim()
+          ? parsedActiveCourseId
+          : KOREAN_COURSE_ID;
 
       const db = getPrismaForBucket(bucket);
 
@@ -2397,8 +2426,19 @@ export function createApp() {
 
   // Media Storage Abstraction Status (local dev vs Cloudflare R2 prod)
   app.get('/api/media/status', (_req, res) => {
-    res.json(getMediaStorageStatus());
+    const status: MediaStorageStatusDTO = getMediaStorageStatus();
+    res.json(status);
   });
+
+  const VALID_HANGUL_JAMO = new Set(HANGUL_JAMO_CHART.map((entry) => entry.glyph));
+  const VALID_JAMO_CATEGORIES = new Set<JamoCategory>([
+    'basic_consonant',
+    'aspirated_consonant',
+    'tense_consonant',
+    'basic_vowel',
+    'compound_vowel',
+  ]);
+  const VALID_AUDIO_SPEEDS = new Set(['0.6', '0.8', '1.0']);
 
   // Vocabulary & Grammar Bookmark Pins with editable mnemonics
   app.get('/api/bookmarks', requireAuth, async (req: AuthedRequest, res, next) => {
@@ -2409,7 +2449,7 @@ export function createApp() {
       });
       const bookmarks: BookmarkPinDTO[] = rows.map((r) => ({
         id: r.id,
-        itemType: (r.itemType === 'grammar' || r.itemType === 'phrase' ? r.itemType : 'vocab'),
+        itemType: r.itemType === 'grammar' || r.itemType === 'phrase' ? r.itemType : 'vocab',
         itemKey: r.itemKey,
         term: r.term,
         translation: r.translation,
@@ -2418,7 +2458,8 @@ export function createApp() {
         createdAt: r.createdAt.toISOString(),
         updatedAt: r.updatedAt.toISOString(),
       }));
-      res.json({ bookmarks });
+      const body: BookmarkListResponseDTO = { bookmarks };
+      res.json(body);
     } catch (err) {
       next(err);
     }
@@ -2451,10 +2492,13 @@ export function createApp() {
           note: parsed.data.note,
         },
       });
-      res.status(201).json({
+      const body: BookmarkResponseDTO = {
         bookmark: {
           id: saved.id,
-          itemType: saved.itemType,
+          itemType:
+            saved.itemType === 'grammar' || saved.itemType === 'phrase'
+              ? saved.itemType
+              : 'vocab',
           itemKey: saved.itemKey,
           term: saved.term,
           translation: saved.translation,
@@ -2463,7 +2507,8 @@ export function createApp() {
           createdAt: saved.createdAt.toISOString(),
           updatedAt: saved.updatedAt.toISOString(),
         },
-      });
+      };
+      res.status(201).json(body);
     } catch (err) {
       next(err);
     }
@@ -2487,10 +2532,13 @@ export function createApp() {
         where: { id: existing.id },
         data: { note: parsed.data.note },
       });
-      res.json({
+      const body: BookmarkResponseDTO = {
         bookmark: {
           id: updated.id,
-          itemType: updated.itemType,
+          itemType:
+            updated.itemType === 'grammar' || updated.itemType === 'phrase'
+              ? updated.itemType
+              : 'vocab',
           itemKey: updated.itemKey,
           term: updated.term,
           translation: updated.translation,
@@ -2499,7 +2547,8 @@ export function createApp() {
           createdAt: updated.createdAt.toISOString(),
           updatedAt: updated.updatedAt.toISOString(),
         },
-      });
+      };
+      res.json(body);
     } catch (err) {
       next(err);
     }
@@ -2515,7 +2564,8 @@ export function createApp() {
         return;
       }
       await req.db!.bookmarkPin.delete({ where: { id: existing.id } });
-      res.json({ ok: true });
+      const body: BookmarkDeleteResponseDTO = { ok: true };
+      res.json(body);
     } catch (err) {
       next(err);
     }
@@ -2528,16 +2578,18 @@ export function createApp() {
         where: { userId: req.authUser!.id },
         orderBy: { lastPracticedAt: 'desc' },
       });
-      res.json({
-        mastery: rows.map((r) => ({
-          jamo: r.jamo,
-          category: r.category,
-          practiceCount: r.practiceCount,
-          bestAccuracy: r.bestAccuracy,
-          mastered: r.mastered,
-          lastPracticedAt: r.lastPracticedAt.toISOString(),
-        })),
-      });
+      const mastery: HangulMasteryDTO[] = rows.map((r) => ({
+        jamo: r.jamo,
+        category: VALID_JAMO_CATEGORIES.has(r.category as JamoCategory)
+          ? (r.category as JamoCategory)
+          : 'basic_consonant',
+        practiceCount: r.practiceCount,
+        bestAccuracy: r.bestAccuracy,
+        mastered: r.mastered,
+        lastPracticedAt: r.lastPracticedAt.toISOString(),
+      }));
+      const body: HangulMasteryListResponseDTO = { mastery };
+      res.json(body);
     } catch (err) {
       next(err);
     }
@@ -2548,6 +2600,10 @@ export function createApp() {
       const parsed = UpsertHangulMasterySchema.safeParse(req.body);
       if (!parsed.success) {
         res.status(400).json({ error: 'Validation failed', details: parsed.error.flatten() });
+        return;
+      }
+      if (!VALID_HANGUL_JAMO.has(parsed.data.jamo)) {
+        res.status(400).json({ error: `Invalid Hangul jamo "${parsed.data.jamo}"` });
         return;
       }
       const userId = req.authUser!.id;
@@ -2575,16 +2631,19 @@ export function createApp() {
           lastPracticedAt: new Date(),
         },
       });
-      res.status(201).json({
+      const body: HangulMasteryResponseDTO = {
         entry: {
           jamo: saved.jamo,
-          category: saved.category,
+          category: VALID_JAMO_CATEGORIES.has(saved.category as JamoCategory)
+            ? (saved.category as JamoCategory)
+            : 'basic_consonant',
           practiceCount: saved.practiceCount,
           bestAccuracy: saved.bestAccuracy,
           mastered: saved.mastered,
           lastPracticedAt: saved.lastPracticedAt.toISOString(),
         },
-      });
+      };
+      res.status(201).json(body);
     } catch (err) {
       next(err);
     }
@@ -2593,6 +2652,11 @@ export function createApp() {
   // Hangame Infinite Sandbox Pool & Session Logging
   app.get('/api/hangame/pool', requireAuth, async (req: AuthedRequest, res, next) => {
     try {
+      const requestedSpeed =
+        typeof req.query.speed === 'string' && VALID_AUDIO_SPEEDS.has(req.query.speed)
+          ? req.query.speed
+          : '1.0';
+
       const [vocabItems, logs] = await Promise.all([
         req.db!.vocabularyItem.findMany({
           where: { courseId: KOREAN_COURSE_ID },
@@ -2607,13 +2671,9 @@ export function createApp() {
 
       const missCounts = new Map<string, number>();
       for (const log of logs) {
-        try {
-          const missed = JSON.parse(log.missedJson) as Array<{ itemId?: string }>;
-          for (const m of missed) {
-            if (m.itemId) missCounts.set(m.itemId, (missCounts.get(m.itemId) ?? 0) + 1);
-          }
-        } catch {
-          // ignore malformed historical row
+        const missed = safeJsonParse<Array<{ itemId?: string }>>(log.missedJson, []);
+        for (const m of missed) {
+          if (m.itemId) missCounts.set(m.itemId, (missCounts.get(m.itemId) ?? 0) + 1);
         }
       }
 
@@ -2623,7 +2683,12 @@ export function createApp() {
         target: v.term,
         romanization: v.phonetic,
         translation: v.translation,
-        audioUrl: resolveMediaAsset({ language: 'ko', level: 'a1', vocabId: v.id, speed: '1.0' }).url,
+        audioUrl: resolveMediaAsset({
+          language: 'ko',
+          level: 'a1',
+          vocabId: v.id,
+          speed: requestedSpeed,
+        }).url,
         missCount: missCounts.get(`word:${v.id}`) ?? 0,
       }));
 
@@ -2635,15 +2700,21 @@ export function createApp() {
           target: v.exampleSentence,
           romanization: v.phonetic,
           translation: v.exampleTranslation,
-          audioUrl: resolveMediaAsset({ language: 'ko', level: 'a1', vocabId: `${v.id}_s`, speed: '1.0' }).url,
+          audioUrl: resolveMediaAsset({
+            language: 'ko',
+            level: 'a1',
+            vocabId: `${v.id}_s`,
+            speed: requestedSpeed,
+          }).url,
           missCount: missCounts.get(`sent:${v.id}`) ?? 0,
         }));
 
-      res.json({
+      const body: HangameSandboxPoolResponseDTO = {
         courseId: KOREAN_COURSE_ID,
         words,
         sentences,
-      });
+      };
+      res.json(body);
     } catch (err) {
       next(err);
     }
@@ -2682,11 +2753,12 @@ export function createApp() {
       await awardXpAndActivity(db, user, xpEarned, Math.max(1, Math.round(durationSeconds / 60)));
       const stats = await buildUserStats(db, user.id, bucket);
 
-      res.status(201).json({
+      const body: HangameSandboxSessionSubmitResponseDTO = {
         saved: true,
         xpEarned,
         stats,
-      });
+      };
+      res.status(201).json(body);
     } catch (err) {
       next(err);
     }

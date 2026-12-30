@@ -155,6 +155,13 @@ export const HangamePage: React.FC<HangamePageProps> = ({
     void loadScores();
   }, [loadScores]);
 
+  // Automatically bring user to Infinite Sandbox when weak-spot drill targets arrive
+  useEffect(() => {
+    if (focusTargets.length > 0) {
+      setSurface('sandbox');
+    }
+  }, [focusTargets]);
+
   const playSound = useCallback(
     (kind: 'hit' | 'miss' | 'levelup') => {
       if (sfxEnabled) playArcadeSfx(kind);
@@ -427,7 +434,13 @@ export const HangamePage: React.FC<HangamePageProps> = ({
             type="button"
             role="tab"
             aria-selected={surface === 'sandbox'}
-            onClick={() => setSurface('sandbox')}
+            onClick={() => {
+              if (surface !== 'sandbox' && stage === 'playing') {
+                setStage('lobby');
+                setSession(null);
+              }
+              setSurface('sandbox');
+            }}
             className={`min-h-[40px] px-3.5 rounded-md text-xs font-semibold transition ${
               surface === 'sandbox'
                 ? 'bg-[var(--accent-indigo-fill)] text-white'
@@ -440,7 +453,10 @@ export const HangamePage: React.FC<HangamePageProps> = ({
             type="button"
             role="tab"
             aria-selected={surface === 'arcade'}
-            onClick={() => setSurface('arcade')}
+            onClick={() => {
+              setSurface('arcade');
+              void loadScores();
+            }}
             className={`min-h-[40px] px-3.5 rounded-md text-xs font-semibold transition ${
               surface === 'arcade'
                 ? 'bg-[var(--accent-indigo-fill)] text-white'

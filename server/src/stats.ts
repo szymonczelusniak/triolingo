@@ -353,11 +353,18 @@ export async function buildKoreanStatsOverview(
     arena: { xp: arenaXp, minutes: arenaMinutes, sessions: arenaAttempts.length },
   };
 
-  // Activity timeline
+  // Activity timeline (explicit UTC formatting to match ISO dateKey boundaries)
   const activityByDate = new Map(activities.map((a) => [a.dateKey, a]));
   const now = new Date();
-  const shortDateFmt = new Intl.DateTimeFormat('en-US', { month: 'short', day: 'numeric' });
-  const weekdayFmt = new Intl.DateTimeFormat('en-US', { weekday: 'short' });
+  const shortDateFmt = new Intl.DateTimeFormat('en-US', {
+    month: 'short',
+    day: 'numeric',
+    timeZone: 'UTC',
+  });
+  const weekdayFmt = new Intl.DateTimeFormat('en-US', {
+    weekday: 'short',
+    timeZone: 'UTC',
+  });
 
   const activity: KoreanActivityPointDTO[] = [];
   if (range === '7d' || range === '30d') {
@@ -579,7 +586,7 @@ export async function buildKoreanStatsOverview(
     }
   }
   const weakSpots = Array.from(weakMap.values())
-    .sort((a, b) => b.missCount - a.missCount)
+    .sort((a, b) => b.missCount - a.missCount || a.target.localeCompare(b.target))
     .slice(0, 5);
 
   const skillAccuracy = {

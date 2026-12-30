@@ -174,7 +174,74 @@ describe('BE-03 — GET /api/stats/overview', () => {
     expect(data.hangame.totalRounds).toBe(0);
     expect(data.hangame.highScore).toBe(0);
     expect(data.activity).toHaveLength(7);
+    expect(data.heatmap).toHaveLength(84);
+    expect(data.heatmap.every((c: { level: number }) => c.level === 0)).toBe(true);
+    expect(data.forecast7d).toHaveLength(7);
+    expect(data.forecast7d.every((f: { dueCount: number }) => f.dueCount === 0)).toBe(true);
+    expect(data.hangulMasterySummary.totalJamo).toBe(40);
+    expect(data.hangulMasterySummary.masteredJamo).toBe(0);
+    expect(data.srsBreakdown.retentionRate).toBe(0);
+    expect(data.srsBreakdown.averageEaseFactor).toBe(2.5);
+    expect(data.totalHoursStudied).toBe(0);
     expect(Array.isArray(data.milestones)).toBe(true);
+    expect(JSON.stringify(data)).not.toContain('NaN');
+  });
+
+  it('aggregates weakSpots sorted descending and excludes non-Korean course-es progress', async () => {
+    // Complete a Spanish lesson & review a Spanish word — must NOT affect course-ko mastery or skills
+    await fetch(`${baseUrl}/api/lessons/submit`, {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        Authorization: `Bearer ${activeToken}`,
+        'X-Triolingo-Bucket': 'dev',
+      },
+      body: JSON.stringify({
+        lessonId: 'es-u1-l1',
+        correctCount: 5,
+        totalCount: 5,
+        durationSeconds: 180,
+      }),
+    });
+
+    // Submit sandbox misses with distinct frequencies
+    await fetch(`${baseUrl}/api/hangame/session`, {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        Authorization: `Bearer ${activeToken}`,
+        'X-Triolingo-Bucket': 'dev',
+      },
+      body: JSON.stringify({
+        mode: 'listen_write',
+        contentType: 'words',
+        completedCount: 5,
+        correctCount: 1,
+        durationSeconds: 60,
+        missedItems: [
+          { itemId: 'word:ko-v1', target: '안녕하세요', userAnswer: '안녕' },
+          { itemId: 'word:ko-v2', target: '감사합니다', userAnswer: '감사' },
+          { itemId: 'word:ko-v2', target: '감사합니다', userAnswer: '고맙' },
+          { itemId: 'word:ko-v2', target: '감사합니다', userAnswer: '감' },
+        ],
+      }),
+    });
+
+    const data = await fetch(`${baseUrl}/api/stats/overview?range=7d`, {
+      headers: authHeaders(activeToken),
+    }).then((r) => r.json());
+
+    // Still only 1 completed Korean lesson (es-u1-l1 excluded)
+    expect(data.course.completedLessons).toBe(1);
+    expect(data.skills.lessons.sessions).toBe(1);
+    expect(data.heatmap).toHaveLength(84);
+    expect(data.forecast7d).toHaveLength(7);
+    expect(data.weakSpots.length).toBeGreaterThanOrEqual(2);
+    expect(data.weakSpots[0].target).toBe('감사합니다');
+    expect(data.weakSpots[0].missCount).toBe(3);
+    for (let i = 1; i < data.weakSpots.length; i++) {
+      expect(data.weakSpots[i - 1].missCount).toBeGreaterThanOrEqual(data.weakSpots[i].missCount);
+    }
     expect(JSON.stringify(data)).not.toContain('NaN');
   });
 

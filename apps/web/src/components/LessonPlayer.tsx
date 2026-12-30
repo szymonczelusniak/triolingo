@@ -16,10 +16,14 @@ import {
 } from 'lucide-react';
 import { AnimatePresence, motion } from 'framer-motion';
 import {
+  HANJA_ROOTS,
+  deconstructKoreanSentence,
   evaluateTypedAnswer,
   extractMatchedVocabulary,
+  isHangulChar,
   type ExerciseDTO,
   type LessonDetailDTO,
+  type MorphologyRole,
   type TeachingPageDTO,
   type UserStatsDTO,
   type VocabularyItemDTO,
@@ -35,6 +39,17 @@ import { GrammarPopover } from './GrammarPopover';
 import { DevQaBar } from './DevQaBar';
 import { LexiconAnnotatedText } from './LexiconAnnotatedText';
 import { FirstSeenDiscoveryPopup } from './FirstSeenDiscoveryPopup';
+import { BookmarkPinButton } from './BookmarkPinButton';
+
+const MORPH_CLASS: Record<MorphologyRole, string> = {
+  topic_subject: 'morph-topic',
+  object: 'morph-object',
+  verb_stem: 'morph-verb',
+  honorific: 'morph-honorific',
+  ending_tense: 'morph-ending',
+  connector: 'morph-ending',
+  noun: 'border-[var(--border-subtle)] bg-[var(--bg-surface)] text-[var(--text-primary)]',
+};
 
 interface LessonPlayerProps {
   lesson: LessonDetailDTO;
@@ -80,7 +95,7 @@ export const LessonPlayer: React.FC<LessonPlayerProps> = ({
         body: [
           `Review every word and grammar rule below before starting the quiz (${knownCount}/${lesson.vocabulary.length} marked as Known in your Lexicon).`,
           ...(primaryGrammar
-            ? [`${primaryGrammar.title}: ${primaryGrammar.summary} — ${primaryGrammar.explanation}`]
+            ? [`${primaryGrammar.title}: ${primaryGrammar.summary}. ${primaryGrammar.explanation}`]
             : []),
         ],
         table:
@@ -127,6 +142,7 @@ export const LessonPlayer: React.FC<LessonPlayerProps> = ({
   );
   const [teachingIdx, setTeachingIdx] = useState(0);
   const [showLessonDrawer, setShowLessonDrawer] = useState(false);
+  const [showMorphology, setShowMorphology] = useState(false);
 
   const [index, setIndex] = useState(0);
   const [correctCount, setCorrectCount] = useState(0);
@@ -564,9 +580,9 @@ export const LessonPlayer: React.FC<LessonPlayerProps> = ({
       <motion.div
         initial={{ opacity: 0, scale: 0.96 }}
         animate={{ opacity: 1, scale: 1 }}
-        className="max-w-xl mx-auto tactile-card rounded-3xl p-8 text-center space-y-6"
+        className="max-w-xl mx-auto editorial-card p-8 text-center space-y-6"
       >
-        <div className="w-20 h-20 rounded-3xl bg-gradient-to-br from-amber-400 to-[#FF6B4A] text-white flex items-center justify-center mx-auto shadow-lg">
+        <div className="w-20 h-20 rounded-xl border border-[var(--accent-ochre)] bg-[var(--accent-ochre-soft)] text-[var(--accent-ochre)] flex items-center justify-center mx-auto">
           <Trophy className="w-10 h-10" />
         </div>
 
@@ -664,15 +680,15 @@ export const LessonPlayer: React.FC<LessonPlayerProps> = ({
 
           <div className="flex-1">
             <div className="flex items-center justify-between text-xs font-semibold text-slate-500 dark:text-slate-400 mb-1.5">
-              <span className="inline-flex items-center gap-1.5 text-indigo-600 dark:text-indigo-400 font-bold">
-                <BookOpen className="w-3.5 h-3.5" />
-                Part 1: Lesson ({teachingIdx + 1}/{teachingPages.length}) — {lesson.title}
+              <span className="inline-flex items-center gap-1.5 text-[var(--accent-indigo)] font-bold">
+                <BookOpen className="w-3.5 h-3.5" aria-hidden="true" />
+                Part 1: Lesson ({teachingIdx + 1}/{teachingPages.length}) · {lesson.title}
               </span>
-              <span className="font-phonetic">{lessonProgressPct}%</span>
+              <span className="font-mono-num">{lessonProgressPct}%</span>
             </div>
-            <div className="h-3 rounded-full bg-slate-200 dark:bg-slate-700 overflow-hidden">
+            <div className="h-2 rounded-full bg-[var(--bg-subtle)] overflow-hidden">
               <motion.div
-                className="h-full rounded-full bg-gradient-to-r from-emerald-500 to-indigo-600"
+                className="h-full rounded-full bg-[var(--accent-jade-fill)]"
                 animate={{ width: `${lessonProgressPct}%` }}
                 transition={{ type: 'spring', stiffness: 220, damping: 24 }}
               />
@@ -696,7 +712,7 @@ export const LessonPlayer: React.FC<LessonPlayerProps> = ({
             animate={{ opacity: 1, x: 0 }}
             exit={{ opacity: 0, x: -16 }}
             transition={{ duration: 0.2 }}
-            className="tactile-card rounded-3xl p-6 sm:p-8 space-y-6"
+            className="editorial-card p-6 sm:p-8 space-y-6"
           >
             <div>
               <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-[11px] font-bold uppercase tracking-wider bg-emerald-100 text-emerald-800 dark:bg-emerald-950/60 dark:text-emerald-300">
@@ -727,8 +743,8 @@ export const LessonPlayer: React.FC<LessonPlayerProps> = ({
             {/* Compare & Contrast Box */}
             {currentTeachingPage.contrastPair && (
               <div className="rounded-2xl p-4 sm:p-5 bg-indigo-50/70 dark:bg-indigo-950/35 border border-indigo-200 dark:border-indigo-800/60 space-y-3">
-                <p className="text-xs font-bold uppercase tracking-wider text-indigo-700 dark:text-indigo-300">
-                  Compare the Difference — {currentTeachingPage.contrastPair.title}
+                <p className="text-xs font-bold uppercase tracking-wider text-[var(--accent-indigo)]">
+                  Compare the Difference: {currentTeachingPage.contrastPair.title}
                 </p>
                 <div className="grid gap-3 sm:grid-cols-2">
                   <div className="p-3.5 rounded-xl bg-white dark:bg-slate-900/80 border border-indigo-100 dark:border-indigo-900 space-y-2">
@@ -826,62 +842,123 @@ export const LessonPlayer: React.FC<LessonPlayerProps> = ({
               </div>
             )}
 
-            {/* Highlighted Examples with Audio */}
+            {/* Highlighted Examples with Audio, Bookmark Pin, Hanja & Morphology Toggle */}
             {currentTeachingPage.examples && currentTeachingPage.examples.length > 0 && (
               <div className="space-y-2.5">
-                <p className="text-xs font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400">
-                  Examples & Pronunciation
-                </p>
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <p className="text-xs font-bold uppercase tracking-wider text-[var(--text-secondary)]">
+                    Examples & Pronunciation
+                  </p>
+                  {lesson.languageCode === 'ko' && (
+                    <button
+                      type="button"
+                      aria-pressed={showMorphology}
+                      onClick={() => setShowMorphology((prev) => !prev)}
+                      className={`min-h-[34px] px-2.5 rounded-md border text-[11px] font-medium transition ${
+                        showMorphology
+                          ? 'border-[var(--accent-indigo)] bg-[var(--accent-indigo-soft)] text-[var(--accent-indigo)]'
+                          : 'border-[var(--border-subtle)] bg-[var(--bg-canvas)] text-[var(--text-secondary)] hover:text-[var(--text-primary)]'
+                      }`}
+                    >
+                      {showMorphology ? 'Hide morphology' : 'Grammar colors'}
+                    </button>
+                  )}
+                </div>
                 <div className="space-y-2.5">
                   {currentTeachingPage.examples.map((ex, i) => {
                     const sentenceStatus = classifySentenceStatus(ex.target);
+                    const hasHangul = Array.from(ex.target).some((c) => isHangulChar(c));
+                    const morphTokens =
+                      showMorphology && hasHangul
+                        ? deconstructKoreanSentence(ex.target)
+                        : [];
+                    const hanjaHit = hasHangul
+                      ? HANJA_ROOTS.find((h) => ex.target.includes(h.word))
+                      : undefined;
                     return (
                     <div
                       key={i}
-                      className={`p-3.5 rounded-2xl border flex flex-wrap items-center justify-between gap-3 ${
+                      className={`p-3.5 rounded-lg border flex flex-col gap-2.5 ${
                         sentenceStatus === 'unseen'
-                          ? 'bg-amber-50/60 dark:bg-amber-950/25 border-amber-300 dark:border-amber-700/70 shadow-sm'
+                          ? 'bg-[var(--accent-ochre-soft)]/50 border-[var(--accent-ochre)]/50'
                           : sentenceStatus === 'learning'
-                            ? 'bg-sky-50/50 dark:bg-sky-950/20 border-sky-300/80 dark:border-sky-700/60 border-dashed'
-                            : 'bg-slate-50 dark:bg-slate-900/60 border-slate-200/80 dark:border-slate-700/80'
+                            ? 'bg-[var(--accent-indigo-soft)]/40 border-[var(--accent-indigo)]/40 border-dashed'
+                            : 'bg-[var(--bg-canvas)] border-[var(--border-subtle)]'
                       }`}
                     >
-                      <div className="space-y-0.5">
-                        <div className="flex flex-wrap items-center gap-2">
-                          <p className="font-display font-bold text-sm sm:text-base text-slate-900 dark:text-white">
-                            <LexiconAnnotatedText
-                              text={ex.target}
-                              vocabulary={lesson.vocabulary}
-                              grammarNotes={lesson.grammarNotes}
-                            />
+                      <div className="flex flex-wrap items-center justify-between gap-3">
+                        <div className="space-y-0.5 min-w-0">
+                          <div className="flex flex-wrap items-center gap-2">
+                            <p className="font-hangul font-bold text-sm sm:text-base text-[var(--text-primary)]">
+                              <LexiconAnnotatedText
+                                text={ex.target}
+                                vocabulary={lesson.vocabulary}
+                                grammarNotes={lesson.grammarNotes}
+                              />
+                            </p>
+                            {sentenceStatus === 'unseen' && (
+                              <span className="inline-flex items-center px-2 py-0.5 rounded border border-[var(--accent-ochre)]/40 text-[10px] font-semibold bg-[var(--accent-ochre-soft)] text-[var(--accent-ochre)]">
+                                First-time sentence
+                              </span>
+                            )}
+                            {sentenceStatus === 'learning' && (
+                              <span className="inline-flex items-center px-2 py-0.5 rounded border border-[var(--accent-indigo)]/30 text-[10px] font-semibold bg-[var(--accent-indigo-soft)] text-[var(--accent-indigo)]">
+                                Still learning
+                              </span>
+                            )}
+                            {hanjaHit && (
+                              <span
+                                title={hanjaHit.roots.map((r) => `${r.hanja} (${r.meaning})`).join(' + ')}
+                                className="inline-flex items-center gap-1 px-2 py-0.5 rounded border border-[var(--border-subtle)] bg-[var(--bg-subtle)] text-[10px] font-mono-num text-[var(--text-secondary)]"
+                              >
+                                <span className="font-hangul font-semibold text-[var(--text-primary)]">
+                                  {hanjaHit.hanja}
+                                </span>
+                                <span>{hanjaHit.word}</span>
+                              </span>
+                            )}
+                          </div>
+                          <p className="text-xs text-[var(--text-secondary)]">
+                            {ex.translation}
                           </p>
-                          {sentenceStatus === 'unseen' && (
-                            <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-bold bg-amber-100 dark:bg-amber-900/60 text-amber-800 dark:text-amber-300">
-                              <Sparkles className="w-2.5 h-2.5" />
-                              First-time sentence
-                            </span>
-                          )}
-                          {sentenceStatus === 'learning' && (
-                            <span className="inline-flex items-center px-2 py-0.5 rounded-full text-[10px] font-semibold bg-sky-100 dark:bg-sky-900/60 text-sky-700 dark:text-sky-300">
-                              Still learning
-                            </span>
+                          {ex.note && (
+                            <p className="font-mono-num text-[11px] text-[var(--accent-indigo)]">
+                              {ex.note}
+                            </p>
                           )}
                         </div>
-                        <p className="text-xs text-slate-600 dark:text-slate-300">
-                          {ex.translation}
-                        </p>
-                        {ex.note && (
-                          <p className="font-phonetic text-[11px] text-indigo-600 dark:text-indigo-400">
-                            {ex.note}
-                          </p>
-                        )}
+                        <div className="flex items-center gap-1.5 shrink-0">
+                          <BookmarkPinButton
+                            itemType="phrase"
+                            itemKey={`lesson:${lesson.id}:${i}`}
+                            term={ex.target}
+                            translation={ex.translation}
+                            romanization={ex.note ?? ''}
+                            compact
+                          />
+                          <AudioWaveform
+                            text={ex.target}
+                            lang={lesson.speechLocale}
+                            compact
+                            showSpeedToggle={false}
+                          />
+                        </div>
                       </div>
-                      <AudioWaveform
-                        text={ex.target}
-                        lang={lesson.speechLocale}
-                        compact
-                        showSpeedToggle={false}
-                      />
+
+                      {morphTokens.length > 0 && (
+                        <div className="flex flex-wrap gap-1.5 pt-2 border-t border-[var(--border-subtle)]">
+                          {morphTokens.map((tok, tIdx) => (
+                            <span
+                              key={`${tok.text}-${tIdx}`}
+                              title={tok.label}
+                              className={`inline-flex items-center gap-1 px-2 py-0.5 rounded border text-[11px] font-hangul ${MORPH_CLASS[tok.role]}`}
+                            >
+                              <strong className="font-semibold">{tok.text}</strong>
+                              <span className="font-sans text-[10px] opacity-80">{tok.label}</span>
+                            </span>
+                          ))}
+                        </div>
+                      )}
                     </div>
                   );})}
                 </div>
@@ -964,9 +1041,9 @@ export const LessonPlayer: React.FC<LessonPlayerProps> = ({
             </span>
             <span className="font-phonetic">{progressPct}%</span>
           </div>
-          <div className="h-3 rounded-full bg-slate-200 dark:bg-slate-700 overflow-hidden">
+          <div className="h-2 rounded-full bg-[var(--bg-subtle)] overflow-hidden">
             <motion.div
-              className="h-full rounded-full bg-gradient-to-r from-indigo-500 via-indigo-600 to-[#FF6B4A]"
+              className="h-full rounded-full bg-[var(--accent-indigo-fill)]"
               animate={{ width: `${progressPct}%` }}
               transition={{ type: 'spring', stiffness: 220, damping: 24 }}
             />

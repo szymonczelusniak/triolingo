@@ -33,21 +33,72 @@ const MODE_LABELS: Record<HangameSandboxMode, { label: string; desc: string }> =
   boxed_fill: { label: 'Boxed Fill', desc: 'Audio + syllable boxes' },
 };
 
+const SANDBOX_PREFS_KEY = 'triolingo-hangame-sandbox-prefs';
+
+interface SandboxPrefs {
+  mode: HangameSandboxMode;
+  contentType: HangameContentType;
+  speed: 0.6 | 0.8 | 1.0;
+  showKeyboard: boolean;
+  ignoreSpaces: boolean;
+  ignorePunctuation: boolean;
+}
+
+const DEFAULT_SANDBOX_PREFS: SandboxPrefs = {
+  mode: 'listen_trace',
+  contentType: 'words',
+  speed: 0.8,
+  showKeyboard: false,
+  ignoreSpaces: false,
+  ignorePunctuation: true,
+};
+
+function loadSandboxPrefs(): SandboxPrefs {
+  if (typeof window === 'undefined') return DEFAULT_SANDBOX_PREFS;
+  try {
+    const raw = localStorage.getItem(SANDBOX_PREFS_KEY);
+    if (!raw) return DEFAULT_SANDBOX_PREFS;
+    const parsed = JSON.parse(raw) as Partial<SandboxPrefs>;
+    const validModes: HangameSandboxMode[] = ['listen_write', 'listen_trace', 'boxed_fill'];
+    const validContent: HangameContentType[] = ['words', 'sentences'];
+    const validSpeeds: Array<0.6 | 0.8 | 1.0> = [0.6, 0.8, 1.0];
+    return {
+      mode: parsed.mode && validModes.includes(parsed.mode) ? parsed.mode : DEFAULT_SANDBOX_PREFS.mode,
+      contentType:
+        parsed.contentType && validContent.includes(parsed.contentType)
+          ? parsed.contentType
+          : DEFAULT_SANDBOX_PREFS.contentType,
+      speed:
+        parsed.speed && validSpeeds.includes(parsed.speed)
+          ? parsed.speed
+          : DEFAULT_SANDBOX_PREFS.speed,
+      showKeyboard: Boolean(parsed.showKeyboard),
+      ignoreSpaces: Boolean(parsed.ignoreSpaces),
+      ignorePunctuation:
+        parsed.ignorePunctuation === undefined ? true : Boolean(parsed.ignorePunctuation),
+    };
+  } catch {
+    return DEFAULT_SANDBOX_PREFS;
+  }
+}
+
 export const HangameSandboxView: React.FC<HangameSandboxViewProps> = ({
   onStatsUpdated,
   focusTargets = [],
   onClearFocus,
 }) => {
+  const initialPrefs = useMemo(() => loadSandboxPrefs(), []);
   const [poolData, setPoolData] = useState<HangameSandboxPoolResponseDTO | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
 
-  const [mode, setMode] = useState<HangameSandboxMode>('listen_trace');
-  const [contentType, setContentType] = useState<HangameContentType>('words');
-  const [speed, setSpeed] = useState<0.6 | 0.8 | 1.0>(0.8);
-  const [showKeyboard, setShowKeyboard] = useState(false);
-  const [ignoreSpaces, setIgnoreSpaces] = useState(false);
-  const [ignorePunctuation, setIgnorePunctuation] = useState(true);
+  const [mode, setMode] = useState<HangameSandboxMode>(initialPrefs.mode);
+  const [contentType, setContentType] = useState<HangameContentType>(initialPrefs.contentType);
+  const [speed, setSpeed] = useState<0.6 | 0.8 | 1.0>(initialPrefs.speed);
+  const [showKeyboard, setShowKeyboard] = useState(initialPrefs.showKeyboard);
+  const [ignoreSpaces, setIgnoreSpaces] = useState(initialPrefs.ignoreSpaces);
+  const [ignorePunctuation, setIgnorePunctuation] = useState(initialPrefs.ignorePunctuation);
+  const [liveAnnouncement, setLiveAnnouncement] = useState('');
 
   const [currentItem, setCurrentItem] = useState<HangameSandboxItemDTO | null>(null);
   const [typedInput, setTypedInput] = useState('');
@@ -140,6 +191,75 @@ export const HangameSandboxView: React.FC<HangameSandboxViewProps> = ({
     return () => stopAudioRef.current?.();
   }, [fetchPool]);
 
+  // Persist sandbox preferences in localStorage
+  useEffect(() => {
+    if (typeof window === 'undefined') return;
+    try {
+      const payload: SandboxPrefs = {
+        mode,
+        contentType,
+        speed,
+        showKeyboard,
+        ignoreSpaces,
+        ignorePunctuation,
+      };
+      localStorage.setItem(SANDBOX_PREFS_KEY, JSON.stringify(payload));
+    } catch {
+      // ignore storage quota errors
+    }
+  }, [mode, contentType, speed, showKeyboard, ignoreSpaces, ignorePunctuation]);
+
+  // Track latest session state for auto-save on unmount
+  const unsavedRef = useRef({
+    completed: 0,
+    correct: 0,
+    streakBest: 0,
+    mode: initialPrefs.mode,
+    contentType: initialPrefs.contentType,
+    missedLog: [] as Array<{ itemId: string; target: string; userAnswer: string }>,
+  });
+  useEffect(() => {
+    unsavedRef.current = {
+      completed,
+      correct,
+      streakBest,
+      mode,
+      contentType,
+      missedLog,
+    };
+  }, [completed, correct, streakBest, mode, contentType, missedLog]);
+
+  useEffect(() => {
+    const onBeforeUnload = (e: BeforeUnloadEvent) => {
+      if (unsavedRef.current.completed > 0) {
+        e.preventDefault();
+        e.returnValue = '';
+      }
+    };
+    window.addEventListener('beforeunload', onBeforeUnload);
+    return () => {
+      window.removeEventListener('beforeunload', onBeforeUnload);
+      const snap = unsavedRef.current;
+      if (snap.completed > 0) {
+        const durationSeconds = Math.max(
+          5,
+          Math.round((Date.now() - sessionStartRef.current) / 1000)
+        );
+        void api
+          .submitHangameSandboxSession({
+            mode: snap.mode,
+            contentType: snap.contentType,
+            completedCount: snap.completed,
+            correctCount: snap.correct,
+            streakBest: snap.streakBest,
+            durationSeconds,
+            missedItems: snap.missedLog,
+          })
+          .catch(() => {});
+      }
+    };
+  }, []);
+
   useEffect(() => {
     if (activePool.length > 0) {
       loadNext(activePool, null, false);
@@ -214,12 +334,16 @@ export const HangameSandboxView: React.FC<HangameSandboxViewProps> = ({
         setStreakBest((b) => Math.max(b, next));
         return next;
       });
+      setLiveAnnouncement(`Exact match for ${currentItem.target}.`);
     } else {
       setStreak(0);
       setMissedLog((prevLog) => [
         ...prevLog.slice(-49),
         { itemId: currentItem.id, target: currentItem.target, userAnswer: combinedAnswer },
       ]);
+      setLiveAnnouncement(
+        `Needs review: ${diffResult.accuracyPercent}% match. Expected ${currentItem.target}.`
+      );
     }
     setRevealed(true);
   };
@@ -270,6 +394,25 @@ export const HangameSandboxView: React.FC<HangameSandboxViewProps> = ({
     }
 
     const chars = Array.from(val);
+    if (chars.length > 1 && !composingRef.current) {
+      // Distribute multi-character paste or committed replacement cleanly across boxes
+      const cleanChars = chars.filter((ch) => ch.trim() !== '' && !/[.,!?~·]/.test(ch));
+      if (cleanChars.length > 1) {
+        let cursor = idx;
+        for (const ch of cleanChars) {
+          if (cursor >= syllableBoxes.length) break;
+          next[cursor] = ch;
+          cursor += 1;
+        }
+        setBoxValues(next);
+        setRevealed(false);
+        const focusIdx = Math.min(cursor, syllableBoxes.length - 1);
+        setActiveBoxIdx(focusIdx);
+        boxRefs.current[focusIdx]?.focus();
+        return;
+      }
+    }
+
     const lastChar = chars[chars.length - 1];
     next[idx] = lastChar;
     setBoxValues(next);
@@ -280,6 +423,27 @@ export const HangameSandboxView: React.FC<HangameSandboxViewProps> = ({
       setActiveBoxIdx(idx + 1);
       boxRefs.current[idx + 1]?.focus();
     }
+  };
+
+  const handleBoxPaste = (e: React.ClipboardEvent<HTMLInputElement>, idx: number) => {
+    const pasted = e.clipboardData.getData('text').normalize('NFC');
+    const cleanChars = Array.from(pasted).filter(
+      (ch) => !/\s/.test(ch) && !/[.,!?~·;:"'()]/.test(ch)
+    );
+    if (cleanChars.length === 0) return;
+    e.preventDefault();
+    const next = [...boxValues];
+    let cursor = idx;
+    for (const ch of cleanChars) {
+      if (cursor >= syllableBoxes.length) break;
+      next[cursor] = ch;
+      cursor += 1;
+    }
+    setBoxValues(next);
+    setRevealed(false);
+    const focusIdx = Math.min(cursor, syllableBoxes.length - 1);
+    setActiveBoxIdx(focusIdx);
+    window.setTimeout(() => boxRefs.current[focusIdx]?.focus(), 0);
   };
 
   const handleBoxKeyDown = (e: React.KeyboardEvent<HTMLInputElement>, idx: number) => {
@@ -465,7 +629,7 @@ export const HangameSandboxView: React.FC<HangameSandboxViewProps> = ({
                 setMode(m);
                 setRevealed(false);
               }}
-              className={`min-h-[42px] px-3.5 rounded-lg border text-xs font-semibold transition ${
+              className={`min-h-[44px] px-3.5 rounded-lg border text-xs font-semibold transition ${
                 mode === m
                   ? 'border-[var(--accent-indigo)] bg-[var(--accent-indigo-fill)] text-white'
                   : 'border-[var(--border-subtle)] bg-[var(--bg-surface)] text-[var(--text-secondary)] hover:text-[var(--text-primary)]'
@@ -651,6 +815,7 @@ export const HangameSandboxView: React.FC<HangameSandboxViewProps> = ({
                       handleBoxChange(bIdx, e.currentTarget.value);
                     }}
                     onChange={(e) => handleBoxChange(bIdx, e.target.value)}
+                    onPaste={(e) => handleBoxPaste(e, bIdx)}
                     onKeyDown={(e) => handleBoxKeyDown(e, bIdx)}
                     className={`w-full h-full rounded-lg border text-center font-hangul text-2xl sm:text-3xl font-bold bg-transparent transition ${
                       isMatch
@@ -681,6 +846,11 @@ export const HangameSandboxView: React.FC<HangameSandboxViewProps> = ({
           >
             {revealed ? 'Next Item (Enter)' : 'Check Answer (Enter)'}
           </button>
+        </div>
+
+        {/* Screen-reader live region for character diff feedback */}
+        <div aria-live="polite" aria-atomic="true" className="sr-only">
+          {liveAnnouncement}
         </div>
 
         {/* Character-Level Diff Reveal */}
