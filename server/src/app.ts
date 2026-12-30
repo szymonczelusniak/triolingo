@@ -112,7 +112,7 @@ const DEV_DEMO_ACCOUNTS: DemoAccountPreset[] = [
     password: 'devpass123',
     displayName: 'Alex Dev (QA)',
     role: 'developer',
-    description: 'Spanish A1 progress, 4-day streak, 115 XP, 6 due SRS cards',
+    description: 'Korean A1/A2 progress, Hangul Lab, Hangame & Kokoa QA profile',
   },
   {
     email: 'qa.polish@triolingo.test',

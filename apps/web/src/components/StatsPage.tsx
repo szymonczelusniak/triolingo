@@ -652,7 +652,7 @@ export const StatsPage: React.FC<StatsPageProps> = ({
 
           {/* 12-Week Study Consistency Heatmap */}
           {overview.heatmap && overview.heatmap.length > 0 && (
-            <section className="editorial-card p-5 space-y-3">
+            <section className="editorial-card p-5 space-y-3 min-w-0 overflow-hidden">
               <div className="flex flex-wrap items-center justify-between gap-2">
                 <div>
                   <h2 className="font-display text-base font-semibold text-[var(--text-primary)]">
