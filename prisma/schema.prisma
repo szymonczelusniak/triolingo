@@ -23,6 +23,7 @@ model UserProfile {
   bucket              String   @default("live")
   activeCourseId      String   @default("course-es")
   chingoConfigJson    String   @default("{}")
+  kokoaConfigJson     String   @default("{}")
   totalXp             Int      @default(0)
   dailyXp             Int      @default(0)
   dailyXpGoal         Int      @default(50)
@@ -43,6 +44,9 @@ model UserProfile {
   unitTestAttempts UnitTestAttempt[]
   examAttempts     CourseExamAttempt[]
   challengeAttempts ChallengeAttempt[]
+  bookmarks        BookmarkPin[]
+  hangulMastery    HangulMastery[]
+  sandboxLogs      HangameSandboxLog[]
 }
 
 model UnitTestAttempt {
@@ -92,6 +96,7 @@ model GameScore {
   maxCombo     Int         @default(0)
   wordsCleared Int         @default(0)
   xpEarned     Int         @default(0)
+  metadataJson String      @default("{}")
   playedAt     DateTime    @default(now())
   user         UserProfile @relation(fields: [userId], references: [id], onDelete: Cascade)
 }
@@ -103,6 +108,8 @@ model CallSession {
   languageCode    String
   scenario        String      @default("casual")
   cefrLevel       String      @default("A1")
+  studio          String      @default("chingo") // "chingo" | "kokoa"
+  speechLevel     String?
   status          String      @default("active")
   durationSeconds Int         @default(0)
   xpEarned        Int         @default(0)
@@ -117,10 +124,14 @@ model CallTurn {
   sessionId   String
   order       Int
   role        String // "user" | "chingo"
-  text        String
-  translation String?
-  correction  String?
-  interrupted Boolean     @default(false)
+  text            String
+  romanization    String?
+  translation     String?
+  correction      String?
+  grammarTipsJson String?
+  speechLevel     String?
+  hangulRatio     Float?
+  interrupted     Boolean     @default(false)
   createdAt   DateTime    @default(now())
   session     CallSession @relation(fields: [sessionId], references: [id], onDelete: Cascade)
 }
@@ -276,4 +287,49 @@ model SrsState {
   vocabulary        VocabularyItem @relation(fields: [vocabularyId], references: [id], onDelete: Cascade)
 
   @@unique([userId, vocabularyId])
+}
+
+model BookmarkPin {
+  id           String      @id @default(cuid())
+  userId       String
+  itemType     String      @default("vocab")
+  itemKey      String
+  term         String
+  translation  String
+  romanization String      @default("")
+  note         String      @default("")
+  createdAt    DateTime    @default(now())
+  updatedAt    DateTime    @updatedAt
+  user         UserProfile @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, itemKey])
+}
+
+model HangulMastery {
+  id              String      @id @default(cuid())
+  userId          String
+  jamo            String
+  category        String
+  practiceCount   Int         @default(1)
+  bestAccuracy    Int         @default(0)
+  mastered        Boolean     @default(false)
+  lastPracticedAt DateTime    @default(now())
+  user            UserProfile @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, jamo])
+}
+
+model HangameSandboxLog {
+  id              String      @id @default(cuid())
+  userId          String
+  mode            String
+  contentType     String
+  completedCount  Int
+  correctCount    Int
+  streakBest      Int         @default(0)
+  durationSeconds Int         @default(0)
+  xpEarned        Int         @default(0)
+  missedJson      String      @default("[]")
+  createdAt       DateTime    @default(now())
+  user            UserProfile @relation(fields: [userId], references: [id], onDelete: Cascade)
 }

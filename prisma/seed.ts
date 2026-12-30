@@ -7,6 +7,7 @@ import type { DataBucket } from '../packages/shared/src/types.js';
 import { spanishCourse } from './seed-data/spanish.js';
 import { polishCourse } from './seed-data/polish.js';
 import { swedishCourse } from './seed-data/swedish.js';
+import { koreanCourse } from './seed-data/korean.js';
 import type { SeedCourse } from './seed-data/types.js';
 
 const __filename = fileURLToPath(import.meta.url);
@@ -483,6 +484,76 @@ async function seedDevUsers(prisma: PrismaClient) {
       },
     });
   }
+
+  // Deterministic 12-week Korean study history for dev-user-1 so /stats heatmap & diagnostics render meaningfully
+  for (let i = 0; i < 84; i++) {
+    if (i % 7 === 3 && i > 10) continue; // realistic rest day
+    const d = new Date(today.getTime() - i * 24 * 60 * 60 * 1000);
+    const key = formatDateKey(d);
+    const xp = ((i * 17) % 95) + 15;
+    const mins = Math.max(5, Math.round(xp / 3.5));
+    await prisma.dailyActivity.upsert({
+      where: { userId_dateKey: { userId: 'dev-user-1', dateKey: key } },
+      update: {},
+      create: {
+        userId: 'dev-user-1',
+        dateKey: key,
+        xpEarned: xp,
+        minutesStudied: mins,
+        lessonsCount: xp > 55 ? 2 : 1,
+        reviewsCount: Math.round(xp / 6),
+      },
+    });
+  }
+
+  const starterJamo: Array<{ jamo: string; category: string; accuracy: number }> = [
+    { jamo: 'ㄱ', category: 'basic_consonant', accuracy: 92 },
+    { jamo: 'ㄴ', category: 'basic_consonant', accuracy: 88 },
+    { jamo: 'ㄷ', category: 'basic_consonant', accuracy: 81 },
+    { jamo: 'ㅁ', category: 'basic_consonant', accuracy: 90 },
+    { jamo: 'ㅂ', category: 'basic_consonant', accuracy: 76 },
+    { jamo: 'ㅏ', category: 'basic_vowel', accuracy: 94 },
+    { jamo: 'ㅓ', category: 'basic_vowel', accuracy: 85 },
+    { jamo: 'ㅗ', category: 'basic_vowel', accuracy: 87 },
+    { jamo: 'ㅜ', category: 'basic_vowel', accuracy: 82 },
+    { jamo: 'ㅣ', category: 'basic_vowel', accuracy: 95 },
+  ];
+  for (const item of starterJamo) {
+    await prisma.hangulMastery.upsert({
+      where: { userId_jamo: { userId: 'dev-user-1', jamo: item.jamo } },
+      update: {},
+      create: {
+        userId: 'dev-user-1',
+        jamo: item.jamo,
+        category: item.category,
+        practiceCount: 2,
+        bestAccuracy: item.accuracy,
+        mastered: item.accuracy >= 70,
+        lastPracticedAt: yesterday,
+      },
+    });
+  }
+
+  const existingLogs = await prisma.hangameSandboxLog.count({ where: { userId: 'dev-user-1' } });
+  if (existingLogs === 0) {
+    await prisma.hangameSandboxLog.create({
+      data: {
+        userId: 'dev-user-1',
+        mode: 'listen_write',
+        contentType: 'words',
+        completedCount: 12,
+        correctCount: 9,
+        streakBest: 4,
+        durationSeconds: 190,
+        xpEarned: 20,
+        missedJson: JSON.stringify([
+          { itemId: 'word:ko-v3', target: '죄송합니다', userAnswer: '제송합니다' },
+          { itemId: 'word:ko-v50', target: '지하철', userAnswer: '지하절' },
+          { itemId: 'word:ko-v51', target: '환승', userAnswer: '환성' },
+        ]),
+      },
+    });
+  }
 }
 
 async function seedLiveStarterUser(prisma: PrismaClient) {
@@ -530,6 +601,7 @@ export async function seedBucket(bucket: DataBucket) {
     await seedCourse(prisma, spanishCourse);
     await seedCourse(prisma, polishCourse);
     await seedCourse(prisma, swedishCourse);
+    await seedCourse(prisma, koreanCourse);
 
     if (bucket === 'dev') {
       await seedDevUsers(prisma);

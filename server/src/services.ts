@@ -1,6 +1,7 @@
 import type { PrismaClient, UserProfile } from '@prisma/client';
 import {
   calculateAccountLevel,
+  DEFAULT_KOKOA_CONFIG,
   type CefrLevel,
   type ChingoConfigDTO,
   type CourseDTO,
@@ -11,6 +12,7 @@ import {
   type GrammarNoteDTO,
   type ImportCourseInput,
   type KnownWordStatus,
+  type KokoaConfigDTO,
   type LessonDetailDTO,
   type LibraryCourseDTO,
   type MatchingPair,
@@ -38,6 +40,14 @@ export function parseChingoConfig(raw: string | null | undefined): ChingoConfigD
   const parsed = safeJsonParse<Partial<ChingoConfigDTO>>(raw, {});
   return {
     ...DEFAULT_CHINGO_CONFIG,
+    ...parsed,
+  };
+}
+
+export function parseKokoaConfig(raw: string | null | undefined): KokoaConfigDTO {
+  const parsed = safeJsonParse<Partial<KokoaConfigDTO>>(raw, {});
+  return {
+    ...DEFAULT_KOKOA_CONFIG,
     ...parsed,
   };
 }
