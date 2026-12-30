@@ -14,10 +14,42 @@ type FallbackListener = (info: { text: string; reason: string }) => void;
 const MEDIA_BASE = (import.meta.env.VITE_MEDIA_BASE_URL ?? '/media').replace(/\/+$/, '');
 const MANIFEST_URL = `${MEDIA_BASE}/audio/ko/manifest.json`;
 
+// Direct deterministic slug lookup for all 40 Hangul jamo so bare characters
+// like "ㄴ" ALWAYS map straight to neural MP3s even if the manifest is still loading.
+const JAMO_DIRECT_SLUGS: Record<string, { name: string; carrier?: string }> = {
+  ㄱ: { name: 'giyeok', carrier: 'giyeok-syllable' },
+  ㄴ: { name: 'nieun', carrier: 'nieun-syllable' },
+  ㄷ: { name: 'digeut', carrier: 'digeut-syllable' },
+  ㄹ: { name: 'rieul', carrier: 'rieul-syllable' },
+  ㅁ: { name: 'mieum', carrier: 'mieum-syllable' },
+  ㅂ: { name: 'bieup', carrier: 'bieup-syllable' },
+  ㅅ: { name: 'siot', carrier: 'siot-syllable' },
+  ㅇ: { name: 'ieung', carrier: 'ieung-syllable' },
+  ㅈ: { name: 'jieut', carrier: 'jieut-syllable' },
+  ㅎ: { name: 'hieut', carrier: 'hieut-syllable' },
+  ㅊ: { name: 'chieut', carrier: 'chieut-syllable' },
+  ㅋ: { name: 'kieuk', carrier: 'kieuk-syllable' },
+  ㅌ: { name: 'tieut', carrier: 'tieut-syllable' },
+  ㅍ: { name: 'pieup', carrier: 'pieup-syllable' },
+  ㄲ: { name: 'ssang-giyeok', carrier: 'ssang-giyeok-syllable' },
+  ㄸ: { name: 'ssang-digeut', carrier: 'ssang-digeut-syllable' },
+  ㅃ: { name: 'ssang-bieup', carrier: 'ssang-bieup-syllable' },
+  ㅆ: { name: 'ssang-siot', carrier: 'ssang-siot-syllable' },
+  ㅉ: { name: 'ssang-jieut', carrier: 'ssang-jieut-syllable' },
+  ㅏ: { name: 'a' }, ㅑ: { name: 'ya' }, ㅓ: { name: 'eo' }, ㅕ: { name: 'yeo' },
+  ㅗ: { name: 'o' }, ㅛ: { name: 'yo' }, ㅜ: { name: 'u' }, ㅠ: { name: 'yu' },
+  ㅡ: { name: 'eu' }, ㅣ: { name: 'i' }, ㅐ: { name: 'ae' }, ㅒ: { name: 'yae' },
+  ㅔ: { name: 'e' }, ㅖ: { name: 'ye' }, ㅘ: { name: 'wa' }, ㅙ: { name: 'wae' },
+  ㅚ: { name: 'oe' }, ㅝ: { name: 'wo' }, ㅞ: { name: 'we' }, ㅟ: { name: 'wi' },
+  ㅢ: { name: 'ui' },
+};
+
 let manifestEntries: Record<string, string> | null = null;
 let carrierEntries: Record<string, string> | null = null;
 let manifestLoadPromise: Promise<Record<string, string>> | null = null;
 let activeAudioEl: HTMLAudioElement | null = null;
+let activeFallbackTimer: ReturnType<typeof globalThis.setTimeout> | null = null;
+let activePlaybackId = 0;
 let lastEngine: AudioPlaybackEngine | null = null;
 const fallbackListeners = new Set<FallbackListener>();
 
@@ -54,7 +86,7 @@ export function loadKoreanAudioManifest(): Promise<Record<string, string>> {
     return Promise.resolve({});
   }
   if (!manifestLoadPromise) {
-    manifestLoadPromise = fetch(MANIFEST_URL)
+    manifestLoadPromise = fetch(MANIFEST_URL, { cache: 'no-cache' })
       .then((res) => {
         if (!res.ok) {
           console.warn(`[Triolingo Audio] Manifest unavailable (${res.status}) at ${MANIFEST_URL}`);
@@ -86,7 +118,16 @@ export function resolveKoreanAudioUrlSync(
   variant: 'default' | 'syllable' = 'default'
 ): string | null {
   const trimmed = text.normalize('NFC').trim();
-  if (!trimmed || !manifestEntries) return null;
+  if (!trimmed) return null;
+
+  // Always resolve bare Hangul jamo immediately using deterministic slug table
+  const direct = JAMO_DIRECT_SLUGS[trimmed];
+  if (direct) {
+    const slug = variant === 'syllable' && direct.carrier ? direct.carrier : direct.name;
+    return buildMediaUrl(`audio/ko/jamo/${slug}.mp3`);
+  }
+
+  if (!manifestEntries) return null;
   if (variant === 'syllable' && carrierEntries?.[trimmed]) {
     return buildMediaUrl(carrierEntries[trimmed]);
   }
@@ -95,29 +136,57 @@ export function resolveKoreanAudioUrlSync(
   return relKey ? buildMediaUrl(relKey) : null;
 }
 
-function stopActiveAudioElement() {
+/**
+ * Cancels ALL active playback (both HTMLAudioElement and browser speechSynthesis)
+ * without clearing `audio.src = ''` (which erroneously triggers `onerror` in Chromium).
+ */
+export function stopAllAudioPlayback(): number {
+  activePlaybackId += 1;
+
+  if (activeFallbackTimer !== null) {
+    globalThis.clearTimeout(activeFallbackTimer);
+    activeFallbackTimer = null;
+  }
+
   if (activeAudioEl) {
+    const prev = activeAudioEl;
+    activeAudioEl = null;
+    prev.onplaying = null;
+    prev.onended = null;
+    prev.onerror = null;
     try {
-      activeAudioEl.pause();
-      activeAudioEl.src = '';
+      prev.pause();
     } catch {
       // ignore teardown errors
     }
-    activeAudioEl = null;
   }
+
+  if (typeof window !== 'undefined' && 'speechSynthesis' in window) {
+    try {
+      window.speechSynthesis.cancel();
+    } catch {
+      // ignore teardown errors
+    }
+  }
+
+  return activePlaybackId;
 }
 
 function speakWithBrowserTts(
   text: string,
   lang: string,
   rate: number,
+  playbackId: number,
   onStart?: () => void,
   onEnd?: () => void
-): () => void {
+): void {
+  if (playbackId !== activePlaybackId) return;
   if (typeof window === 'undefined' || !('speechSynthesis' in window)) {
     onStart?.();
-    const timer = globalThis.setTimeout(() => onEnd?.(), 900);
-    return () => globalThis.clearTimeout(timer);
+    activeFallbackTimer = globalThis.setTimeout(() => {
+      if (playbackId === activePlaybackId) onEnd?.();
+    }, 900);
+    return;
   }
 
   const safeRate = Math.max(0.5, Math.min(1.5, rate));
@@ -134,13 +203,15 @@ function speakWithBrowserTts(
 
   let finished = false;
   const finish = () => {
-    if (!finished) {
+    if (!finished && playbackId === activePlaybackId) {
       finished = true;
       onEnd?.();
     }
   };
 
-  utterance.onstart = () => onStart?.();
+  utterance.onstart = () => {
+    if (playbackId === activePlaybackId) onStart?.();
+  };
   utterance.onend = finish;
   utterance.onerror = finish;
 
@@ -148,19 +219,13 @@ function speakWithBrowserTts(
   window.speechSynthesis.speak(utterance);
 
   const fallbackMs = Math.max(1100, (text.length * 80) / safeRate);
-  const timer = window.setTimeout(finish, fallbackMs);
-
-  return () => {
-    window.clearTimeout(timer);
-    window.speechSynthesis.cancel();
-    finish();
-  };
+  activeFallbackTimer = globalThis.setTimeout(finish, fallbackMs);
 }
 
 /**
- * Plays pre-generated neural Korean MP3 via HTMLAudioElement (`playbackRate`
- * wired directly to `rate`). Emits a clear console warning & fallback event if
- * it ever has to drop down to browser `speechSynthesis`.
+ * Plays a single crisp neural Korean MP3 via HTMLAudioElement (`playbackRate`
+ * wired directly to `rate`). Cancels any active audio or speechSynthesis first
+ * so two voices can NEVER overlap, and guards callbacks with a monotonic token.
  */
 export function playKoreanAudio(
   text: string,
@@ -178,70 +243,81 @@ export function playKoreanAudio(
   const onStart = options?.onStart;
   const onEnd = options?.onEnd;
 
+  const myId = stopAllAudioPlayback();
+
   if (typeof Audio === 'undefined') {
     notifyFallback(text, 'HTMLAudioElement unavailable');
     options?.onEngine?.('speech-synthesis');
-    return speakWithBrowserTts(text, 'ko-KR', rate, onStart, onEnd);
+    speakWithBrowserTts(text, 'ko-KR', rate, myId, onStart, onEnd);
+    return () => {
+      if (activePlaybackId === myId) stopAllAudioPlayback();
+    };
   }
 
-  let cancelled = false;
-  let stopFallback: (() => void) | null = null;
-  stopActiveAudioElement();
+  const fallbackToSpeech = (reason: string) => {
+    if (myId !== activePlaybackId) return;
+    notifyFallback(text, reason);
+    options?.onEngine?.('speech-synthesis');
+    speakWithBrowserTts(text, 'ko-KR', rate, myId, onStart, onEnd);
+  };
 
-  const tryPlayUrl = (url: string, onFail: (reason: string) => void) => {
+  const tryPlayUrl = (url: string) => {
+    if (myId !== activePlaybackId) return;
     const audio = new Audio(url);
     audio.playbackRate = rate;
     activeAudioEl = audio;
 
     let failed = false;
     const handleFail = (reason: string) => {
-      if (failed || cancelled) return;
+      if (failed || myId !== activePlaybackId) return;
       failed = true;
+      audio.onplaying = null;
+      audio.onended = null;
+      audio.onerror = null;
       if (activeAudioEl === audio) activeAudioEl = null;
-      onFail(reason);
+      fallbackToSpeech(reason);
     };
 
     audio.onplaying = () => {
+      if (myId !== activePlaybackId) return;
       lastEngine = 'neural-mp3';
       options?.onEngine?.('neural-mp3');
     };
     audio.onended = () => {
       if (activeAudioEl === audio) activeAudioEl = null;
-      if (!cancelled) onEnd?.();
+      if (myId === activePlaybackId) onEnd?.();
     };
     audio.onerror = () => handleFail(`MP3 failed to load/decode (${url})`);
 
     onStart?.();
-    audio.play().catch((err) => handleFail(`playback rejected (${err?.message ?? url})`));
+    audio.play().catch((err) => {
+      if (myId !== activePlaybackId) return;
+      // AbortError occurs normally when interrupted by another click — never fall back to TTS!
+      if (err?.name === 'AbortError') return;
+      handleFail(`playback rejected (${err?.message ?? url})`);
+    });
   };
 
-  const fallbackToSpeech = (reason: string) => {
-    if (cancelled) return;
-    notifyFallback(text, reason);
-    options?.onEngine?.('speech-synthesis');
-    stopFallback = speakWithBrowserTts(text, 'ko-KR', rate, onStart, onEnd);
-  };
-
-  const attemptWithManifest = () => {
-    if (cancelled) return;
-    const manifestUrl = resolveKoreanAudioUrlSync(text, variant);
-    if (manifestUrl) {
-      tryPlayUrl(manifestUrl, (reason) => fallbackToSpeech(reason));
-    } else {
-      fallbackToSpeech('no pre-generated MP3 found in manifest');
-    }
-  };
-
-  if (manifestEntries) {
-    attemptWithManifest();
+  // Check deterministic bare jamo table first (works instantly, zero wait)
+  const immediateUrl = resolveKoreanAudioUrlSync(text, variant);
+  if (immediateUrl) {
+    tryPlayUrl(immediateUrl);
+  } else if (manifestEntries) {
+    fallbackToSpeech('no pre-generated MP3 found in manifest');
   } else {
-    void loadKoreanAudioManifest().then(attemptWithManifest);
+    void loadKoreanAudioManifest().then(() => {
+      if (myId !== activePlaybackId) return;
+      const resolved = resolveKoreanAudioUrlSync(text, variant);
+      if (resolved) {
+        tryPlayUrl(resolved);
+      } else {
+        fallbackToSpeech('no pre-generated MP3 found in manifest');
+      }
+    });
   }
 
   return () => {
-    cancelled = true;
-    stopActiveAudioElement();
-    stopFallback?.();
+    if (activePlaybackId === myId) stopAllAudioPlayback();
   };
 }
 
@@ -255,7 +331,11 @@ export function speakText(
   if (lang.toLowerCase().startsWith('ko')) {
     return playKoreanAudio(text, { rate, onStart, onEnd });
   }
-  return speakWithBrowserTts(text, lang, rate, onStart, onEnd);
+  const myId = stopAllAudioPlayback();
+  speakWithBrowserTts(text, lang, rate, myId, onStart, onEnd);
+  return () => {
+    if (activePlaybackId === myId) stopAllAudioPlayback();
+  };
 }
 
 export interface PronunciationResult {

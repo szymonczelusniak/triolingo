@@ -342,7 +342,8 @@ export const HangulLabPage: React.FC<HangulLabPageProps> = ({
                           <button
                             key={j.glyph}
                             type="button"
-                            onClick={() => {
+                            onClick={(e) => {
+                              e.stopPropagation();
                               setSelectedJamo(j);
                               setFallbackWarning(null);
                               playKoreanAudio(j.glyph, { rate: speed });
@@ -386,7 +387,8 @@ export const HangulLabPage: React.FC<HangulLabPageProps> = ({
                 <div className="flex flex-wrap justify-end gap-1.5">
                   <button
                     type="button"
-                    onClick={() => {
+                    onClick={(e) => {
+                      e.stopPropagation();
                       setFallbackWarning(null);
                       playKoreanAudio(selectedJamo.glyph, { rate: speed });
                     }}
@@ -399,7 +401,8 @@ export const HangulLabPage: React.FC<HangulLabPageProps> = ({
                   {selectedJamo.category.includes('consonant') && (
                     <button
                       type="button"
-                      onClick={() => {
+                      onClick={(e) => {
+                        e.stopPropagation();
                         setFallbackWarning(null);
                         playKoreanAudio(selectedJamo.glyph, { rate: speed, variant: 'syllable' });
                       }}
@@ -412,7 +415,8 @@ export const HangulLabPage: React.FC<HangulLabPageProps> = ({
                   )}
                   <button
                     type="button"
-                    onClick={() => {
+                    onClick={(e) => {
+                      e.stopPropagation();
                       setFallbackWarning(null);
                       playKoreanAudio(selectedJamo.exampleWord, { rate: speed });
                     }}
